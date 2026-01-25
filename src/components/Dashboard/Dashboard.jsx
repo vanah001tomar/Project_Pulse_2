@@ -70,11 +70,29 @@ const defaultActivity = [
   },
 ]
 
+const defaultNotes = [
+  {
+    id: 301,
+    title: 'Kickoff recap',
+    detail: 'Stakeholders aligned on scope, metrics, and launch readiness.',
+    category: 'Announcement',
+    createdAt: 'Jan 15, 2026',
+  },
+  {
+    id: 302,
+    title: 'Risk log updated',
+    detail: 'Dependency on vendor API moved to tracking with weekly check-ins.',
+    category: 'Note',
+    createdAt: 'Jan 18, 2026',
+  },
+]
+
 function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   const deliverablesStorageKey = useMemo(() => 'pp_deliverables', [])
   const suggestionsStorageKey = useMemo(() => 'pp_suggestions', [])
   const activityStorageKey = useMemo(() => 'pp_activity', [])
   const projectsStorageKey = useMemo(() => 'pp_projects', [])
+  const notesStorageKey = useMemo(() => 'pp_notes', [])
   const projectDates = useMemo(
     () => ({
       startDate: 'Jan 02, 2026',
@@ -104,6 +122,13 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
       return { ...item, status: 'not-started' }
     })
 
+  const normalizeSuggestions = (items) =>
+    items.map((item) => ({
+      ...item,
+      likeCount: Number.isFinite(item.likeCount) ? item.likeCount : 0,
+      liked: item.liked === true,
+    }))
+
   const [projects, setProjects] = useState(() =>
     readStorage(projectsStorageKey, [
       {
@@ -122,10 +147,13 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     normalizeDeliverables(readStorage(deliverablesStorageKey, defaultDeliverables))
   )
   const [suggestions, setSuggestions] = useState(() =>
-    readStorage(suggestionsStorageKey, [])
+    normalizeSuggestions(readStorage(suggestionsStorageKey, []))
   )
   const [activity, setActivity] = useState(() =>
     readStorage(activityStorageKey, defaultActivity)
+  )
+  const [notes, setNotes] = useState(() =>
+    readStorage(notesStorageKey, defaultNotes)
   )
   const [projectForm, setProjectForm] = useState({
     name: '',
@@ -135,6 +163,11 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   const [suggestionForm, setSuggestionForm] = useState({
     title: '',
     detail: '',
+  })
+  const [noteForm, setNoteForm] = useState({
+    title: '',
+    detail: '',
+    category: 'Note',
   })
 
   const statusWeights = {
@@ -243,6 +276,8 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
       title,
       detail,
       createdAt: 'Just now',
+      likeCount: 0,
+      liked: false,
     }
     const nextSuggestions = [entry, ...suggestions]
     setSuggestions(nextSuggestions)
@@ -261,6 +296,23 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
 
     setSuggestionForm({ title: '', detail: '' })
+  }
+
+  const handleToggleSuggestionLike = (id) => {
+    const nextSuggestions = suggestions.map((suggestion) => {
+      if (suggestion.id !== id) return suggestion
+      const nextLiked = !suggestion.liked
+      const nextCount = Math.max(
+        0,
+        suggestion.likeCount + (nextLiked ? 1 : -1)
+      )
+      return { ...suggestion, liked: nextLiked, likeCount: nextCount }
+    })
+    setSuggestions(nextSuggestions)
+    localStorage.setItem(
+      getProjectKey(suggestionsStorageKey),
+      JSON.stringify(nextSuggestions)
+    )
   }
 
   const handleProjectChange = (field) => (event) => {
@@ -301,6 +353,46 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
 
     setProjectForm({ name: '', owner: '', status: 'Planned' })
+  }
+
+  const handleNoteChange = (field) => (event) => {
+    setNoteForm((prev) => ({
+      ...prev,
+      [field]: event.target.value,
+    }))
+  }
+
+  const handleNoteSubmit = (event) => {
+    event.preventDefault()
+    const title = noteForm.title.trim()
+    const detail = noteForm.detail.trim()
+    const category = noteForm.category
+
+    if (!title || !detail) {
+      return
+    }
+
+    const entry = {
+      id: Date.now(),
+      title,
+      detail,
+      category,
+      createdAt: 'Just now',
+    }
+    const nextNotes = [entry, ...notes]
+    setNotes(nextNotes)
+    localStorage.setItem(getProjectKey(notesStorageKey), JSON.stringify(nextNotes))
+
+    const activityEntry = {
+      id: Date.now() + 3,
+      text: `New ${category.toLowerCase()} posted: “${title}”.`,
+      date: 'Just now',
+    }
+    const nextActivity = [activityEntry, ...activity].slice(0, 6)
+    setActivity(nextActivity)
+    localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
+
+    setNoteForm({ title: '', detail: '', category: 'Note' })
   }
 
   const activeMilestones = defaultMilestones.filter(
@@ -377,6 +469,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     { id: 'milestones', label: 'Milestones' },
     { id: 'deliverables', label: 'Deliverables' },
     { id: 'suggestions', label: 'Feature Suggestions' },
+    { id: 'notes', label: 'Notes & Announcements' },
     { id: 'activity', label: 'Activity Snapshot' },
   ]
 
@@ -402,17 +495,20 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
       readStorage(getProjectKey(deliverablesStorageKey), defaultDeliverables)
     )
     const nextSuggestions = readStorage(getProjectKey(suggestionsStorageKey), [])
+    const nextNotes = readStorage(getProjectKey(notesStorageKey), defaultNotes)
     const nextActivity = readStorage(
       getProjectKey(activityStorageKey),
       defaultActivity
     )
     setDeliverables(nextDeliverables)
-    setSuggestions(nextSuggestions)
+    setSuggestions(normalizeSuggestions(nextSuggestions))
+    setNotes(nextNotes)
     setActivity(nextActivity)
   }, [
     selectedProjectId,
     deliverablesStorageKey,
     suggestionsStorageKey,
+    notesStorageKey,
     activityStorageKey,
   ])
 
@@ -658,61 +754,104 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
             <section className="dashboard-section" id="milestones">
               <h2 className="section-title">Milestones</h2>
               <div className="panel">
-                {defaultMilestones.map((milestone) => (
-                  <div key={milestone.id} className="milestone-row">
-                    <div>
-                      <p className="milestone-title">{milestone.title}</p>
-                      <p className="milestone-desc">{milestone.description}</p>
-                      <div className="milestone-progress">
+                <div className="milestone-list">
+                  {defaultMilestones.map((milestone) => (
+                    <div key={milestone.id} className="milestone-row">
+                      <div>
+                        <p className="milestone-title">{milestone.title}</p>
+                        <p className="milestone-desc">{milestone.description}</p>
+                        <div className="milestone-progress">
+                          <span
+                            style={{
+                              width: `${getMilestoneProgress(milestone.id)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="milestone-meta">
                         <span
-                          style={{
-                            width: `${getMilestoneProgress(milestone.id)}%`,
-                          }}
-                        />
+                          className={`status-chip status-${milestone.status
+                            .replace(/\s+/g, '-')
+                            .toLowerCase()}`}
+                        >
+                          {milestone.status}
+                        </span>
+                        <span className="milestone-date">{milestone.dueDate}</span>
                       </div>
                     </div>
-                    <div className="milestone-meta">
-                      <span
-                        className={`status-chip status-${milestone.status
+                  ))}
+                </div>
+                <div className="milestone-divider" />
+                <div className="timeline-header">
+                  <p className="timeline-title">Milestone timeline view</p>
+                  <p className="timeline-subtitle">
+                    Track key due dates and completion at a glance.
+                  </p>
+                </div>
+                <div className="milestone-timeline">
+                  {defaultMilestones.map((milestone) => (
+                    <div key={milestone.id} className="timeline-item">
+                      <div
+                        className={`timeline-dot status-${milestone.status
                           .replace(/\s+/g, '-')
                           .toLowerCase()}`}
-                      >
-                        {milestone.status}
-                      </span>
-                      <span className="milestone-date">{milestone.dueDate}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="dashboard-section" id="deliverables">
-              <h2 className="section-title">Deliverables</h2>
-              <div className="panel">
-                {deliverables.map((item) => {
-                  const milestone = defaultMilestones.find(
-                    (entry) => entry.id === item.milestoneId
-                  )
-                  return (
-                    <div key={item.id} className="deliverable-row">
-                      <button
-                        type="button"
-                        className={`deliverable-status status-${item.status}`}
-                        onClick={() => handleToggleDeliverable(item.id)}
-                      >
-                        {item.status.replace('-', ' ')}
-                      </button>
-                      <div>
-                        <p className="deliverable-title">{item.title}</p>
-                        <p className="deliverable-meta">
-                          {milestone ? milestone.title : 'General'}
+                      />
+                      <div className="timeline-card">
+                        <p className="timeline-card-title">{milestone.title}</p>
+                        <p className="timeline-card-date">{milestone.dueDate}</p>
+                        <p className="timeline-card-progress">
+                          {getMilestoneProgress(milestone.id)}% complete
                         </p>
                       </div>
                     </div>
-                  )
-                })}
+                  ))}
+                </div>
               </div>
             </section>
+
+            <div className="dashboard-stack">
+              <section className="dashboard-section" id="deliverables">
+                <h2 className="section-title">Deliverables</h2>
+                <div className="panel">
+                  {deliverables.map((item) => {
+                    const milestone = defaultMilestones.find(
+                      (entry) => entry.id === item.milestoneId
+                    )
+                    return (
+                      <div key={item.id} className="deliverable-row">
+                        <button
+                          type="button"
+                          className={`deliverable-status status-${item.status}`}
+                          onClick={() => handleToggleDeliverable(item.id)}
+                        >
+                          {item.status.replace('-', ' ')}
+                        </button>
+                        <div>
+                          <p className="deliverable-title">{item.title}</p>
+                          <p className="deliverable-meta">
+                            {milestone ? milestone.title : 'General'}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="dashboard-section" id="activity">
+                <h2 className="section-title">Activity Snapshot</h2>
+                <div className="panel">
+                  <div className="activity-list">
+                    {activity.map((item) => (
+                      <div key={item.id} className="activity-row">
+                        <p>{item.text}</p>
+                        <span>{item.date}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </div>
           </div>
 
           <div className="dashboard-columns">
@@ -744,9 +883,21 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
                           <p className="suggestion-title">{suggestion.title}</p>
                           <p className="suggestion-detail">{suggestion.detail}</p>
                         </div>
-                        <span className="suggestion-date">
-                          {suggestion.createdAt}
-                        </span>
+                        <div className="suggestion-meta">
+                          <button
+                            type="button"
+                            className={`suggestion-like ${
+                              suggestion.liked ? 'liked' : ''
+                            }`}
+                            onClick={() => handleToggleSuggestionLike(suggestion.id)}
+                          >
+                            {suggestion.liked ? 'Liked' : 'Like'} ·{' '}
+                            {suggestion.likeCount}
+                          </button>
+                          <span className="suggestion-date">
+                            {suggestion.createdAt}
+                          </span>
+                        </div>
                       </div>
                     ))
                   )}
@@ -754,16 +905,50 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
               </div>
             </section>
 
-            <section className="dashboard-section" id="activity">
-              <h2 className="section-title">Activity Snapshot</h2>
+            <section className="dashboard-section" id="notes">
+              <h2 className="section-title">Notes & Announcements</h2>
               <div className="panel">
-                <div className="activity-list">
-                  {activity.map((item) => (
-                    <div key={item.id} className="activity-row">
-                      <p>{item.text}</p>
-                      <span>{item.date}</span>
-                    </div>
-                  ))}
+                <form className="notes-form" onSubmit={handleNoteSubmit}>
+                  <input
+                    type="text"
+                    placeholder="Update title"
+                    value={noteForm.title}
+                    onChange={handleNoteChange('title')}
+                  />
+                  <textarea
+                    placeholder="Share a note or announcement"
+                    value={noteForm.detail}
+                    onChange={handleNoteChange('detail')}
+                    rows={3}
+                  />
+                  <div className="notes-actions">
+                    <select
+                      value={noteForm.category}
+                      onChange={handleNoteChange('category')}
+                    >
+                      <option value="Note">Note</option>
+                      <option value="Announcement">Announcement</option>
+                    </select>
+                    <button type="submit">Post update</button>
+                  </div>
+                </form>
+                <div className="notes-list">
+                  {notes.length === 0 ? (
+                    <p className="empty-state">No notes yet.</p>
+                  ) : (
+                    notes.map((note) => (
+                      <div key={note.id} className="notes-card">
+                        <div>
+                          <p className="notes-title">{note.title}</p>
+                          <p className="notes-detail">{note.detail}</p>
+                        </div>
+                        <div className="notes-meta">
+                          <span className="notes-tag">{note.category}</span>
+                          <span className="notes-date">{note.createdAt}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </section>

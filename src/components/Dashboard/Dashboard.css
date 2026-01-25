@@ -257,6 +257,12 @@
   gap: 18px;
 }
 
+.dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .panel {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.35);
@@ -433,6 +439,109 @@
 .milestone-date {
   font-size: 12px;
   color: #64748b;
+}
+
+.milestone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.milestone-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.2);
+  margin: 6px 0 4px;
+}
+
+.timeline-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.timeline-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.timeline-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.milestone-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-left: 16px;
+}
+
+.milestone-timeline::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.timeline-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.timeline-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #94a3b8;
+  margin-top: 4px;
+  flex-shrink: 0;
+  border: 2px solid rgba(248, 250, 252, 0.9);
+}
+
+.timeline-dot.status-completed {
+  background: #22c55e;
+}
+
+.timeline-dot.status-in-progress {
+  background: #a855f7;
+}
+
+.timeline-dot.status-planned {
+  background: #38bdf8;
+}
+
+.timeline-card {
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  padding: 10px 12px;
+  flex: 1;
+}
+
+.timeline-card-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timeline-card-date {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.timeline-card-progress {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #475569;
 }
 
 .status-chip {
@@ -618,6 +727,30 @@
   border: 1px solid rgba(148, 163, 184, 0.3);
 }
 
+.suggestion-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.suggestion-like {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.12);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.suggestion-like.liked {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #16a34a;
+}
+
 .suggestion-title {
   margin: 0;
   font-weight: 600;
@@ -630,6 +763,93 @@
 }
 
 .suggestion-date {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.notes-form input,
+.notes-form textarea,
+.notes-actions select {
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #0f172a;
+  font-size: 13px;
+  outline: none;
+}
+
+.notes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.notes-actions button {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: none;
+  font-weight: 600;
+  background: linear-gradient(135deg, #7c5cff, #22d3ee);
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.notes-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(248, 250, 252, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.notes-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.notes-detail {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.notes-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.notes-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: rgba(59, 130, 246, 0.15);
+  color: #1d4ed8;
+}
+
+.notes-date {
   font-size: 11px;
   color: #64748b;
   white-space: nowrap;
@@ -706,9 +926,14 @@
 .app--dark .chart-legend,
 .app--dark .milestone-desc,
 .app--dark .milestone-date,
+.app--dark .timeline-subtitle,
+.app--dark .timeline-card-date,
+.app--dark .timeline-card-progress,
 .app--dark .deliverable-meta,
 .app--dark .suggestion-detail,
 .app--dark .suggestion-date,
+.app--dark .notes-detail,
+.app--dark .notes-date,
 .app--dark .empty-state,
 .app--dark .activity-row span {
   color: #94a3b8;
@@ -720,12 +945,20 @@
 
 .app--dark .overview-card,
 .app--dark .panel,
-.app--dark .suggestion-card {
+.app--dark .suggestion-card,
+.app--dark .notes-card,
+.app--dark .timeline-card {
   background: rgba(15, 23, 42, 0.65);
   border-color: rgba(148, 163, 184, 0.2);
 }
 
 .app--dark .next-action-title {
+  color: #f8fafc;
+}
+
+.app--dark .timeline-title,
+.app--dark .timeline-card-title,
+.app--dark .notes-title {
   color: #f8fafc;
 }
 
@@ -795,6 +1028,14 @@
   color: #e2e8f0;
 }
 
+.app--dark .notes-form input,
+.app--dark .notes-form textarea,
+.app--dark .notes-actions select {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+}
+
 .app--dark .project-form input,
 .app--dark .project-form select {
   background: rgba(15, 23, 42, 0.55);
@@ -843,6 +1084,31 @@
 .app--dark .nav-pill.active {
   border-color: rgba(125, 211, 252, 0.4);
   color: #7dd3fc;
+}
+
+.app--dark .milestone-timeline::before {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.app--dark .timeline-dot {
+  border-color: rgba(15, 23, 42, 0.85);
+}
+
+.app--dark .suggestion-like {
+  background: rgba(148, 163, 184, 0.15);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+}
+
+.app--dark .suggestion-like.liked {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #86efac;
+}
+
+.app--dark .notes-tag {
+  background: rgba(124, 92, 255, 0.2);
+  color: #c4b5fd;
 }
 
 @media (max-width: 720px) {
