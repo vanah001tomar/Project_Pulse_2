@@ -614,11 +614,14 @@ function Dashboard({
     })
   }
 
-  const openDeliverableModal = () => {
+  const openDeliverableModal = (milestoneId) => {
     const fallbackMilestone = derivedMilestones[0]?.id || ''
     setDeliverableForm((prev) => ({
       ...prev,
-      milestoneId: prev.milestoneId || String(fallbackMilestone),
+      milestoneId:
+        typeof milestoneId !== 'undefined'
+          ? String(milestoneId)
+          : prev.milestoneId || String(fallbackMilestone),
     }))
     setIsDeliverableModalOpen(true)
   }
@@ -858,7 +861,14 @@ function Dashboard({
               </button>
               {openMilestoneGroups.has(milestone.id) ? (
                 <div className="deliverable-items">
-                  <button type="button" className="inline-link">
+                  <button
+                    type="button"
+                    className="inline-link"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      openDeliverableModal(milestone.id)
+                    }}
+                  >
                     + Add deliverable to {milestone.title}
                   </button>
                   {milestone.deliverables.map((item) => (
