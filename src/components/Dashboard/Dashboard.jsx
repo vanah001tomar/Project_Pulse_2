@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import './Dashboard.css'
 
 const defaultMilestones = [
@@ -100,13 +100,6 @@ function Dashboard({
   const activityStorageKey = useMemo(() => 'pp_activity', [])
   const projectsStorageKey = useMemo(() => 'pp_projects', [])
   const notesStorageKey = useMemo(() => 'pp_notes', [])
-  const projectDates = useMemo(
-    () => ({
-      startDate: 'Jan 02, 2026',
-      targetDate: 'Mar 15, 2026',
-    }),
-    []
-  )
 
   const readStorage = (key, fallback) => {
     try {
@@ -136,7 +129,7 @@ function Dashboard({
       liked: item.liked === true,
     }))
 
-  const [projects, setProjects] = useState(() =>
+  const [projects] = useState(() =>
     readStorage(projectsStorageKey, [
       {
         id: 1,
@@ -168,11 +161,6 @@ function Dashboard({
   const [notes, setNotes] = useState(() =>
     readStorage(notesStorageKey, defaultNotes)
   )
-  const [projectForm, setProjectForm] = useState({
-    name: '',
-    owner: '',
-    status: 'Planned',
-  })
   const [suggestionForm, setSuggestionForm] = useState({
     title: '',
     detail: '',
@@ -209,8 +197,10 @@ function Dashboard({
     'in-progress': 0.5,
     done: 1,
   }
-  const getProjectKey = (baseKey) =>
-    selectedProjectId ? `${baseKey}_${selectedProjectId}` : baseKey
+  const getProjectKey = useCallback(
+    (baseKey) => (selectedProjectId ? `${baseKey}_${selectedProjectId}` : baseKey),
+    [selectedProjectId]
+  )
   const totalWeight = deliverables.reduce(
     (sum, item) => sum + (statusWeights[item.status] ?? 0),
     0
@@ -218,23 +208,18 @@ function Dashboard({
   const progressPercent = deliverables.length
     ? Math.round((totalWeight / deliverables.length) * 100)
     : 0
-  const completedCount = deliverables.filter((item) => item.status === 'done')
-    .length
-  const inProgressCount = deliverables.filter(
-    (item) => item.status === 'in-progress'
-  ).length
-  const notStartedCount = deliverables.filter(
-    (item) => item.status === 'not-started'
-  ).length
 
-  const deriveMilestoneStatus = (milestoneId, fallbackStatus) => {
-    const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
-    if (!scoped.length) return fallbackStatus
-    const doneCount = scoped.filter((item) => item.status === 'done').length
-    if (doneCount === scoped.length) return 'Completed'
-    const hasStarted = scoped.some((item) => item.status !== 'not-started')
-    return hasStarted ? 'In Progress' : 'Planned'
-  }
+  const deriveMilestoneStatus = useCallback(
+    (milestoneId, fallbackStatus) => {
+      const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
+      if (!scoped.length) return fallbackStatus
+      const doneCount = scoped.filter((item) => item.status === 'done').length
+      if (doneCount === scoped.length) return 'Completed'
+      const hasStarted = scoped.some((item) => item.status !== 'not-started')
+      return hasStarted ? 'In Progress' : 'Planned'
+    },
+    [deliverables]
+  )
 
   const derivedMilestones = useMemo(
     () =>
@@ -242,7 +227,7 @@ function Dashboard({
         ...milestone,
         status: deriveMilestoneStatus(milestone.id, milestone.status),
       })),
-    [milestones, deliverables]
+    [milestones, deriveMilestoneStatus]
   )
 
   const overdueMilestones = derivedMilestones.filter((milestone) => {
@@ -250,7 +235,6 @@ function Dashboard({
     const due = new Date(milestone.dueDate)
     return Number.isFinite(due.getTime()) && due < new Date()
   }).length
-  const needsAttentionCount = overdueMilestones + notStartedCount
 
   const healthStatus = useMemo(() => {
     if (overdueMilestones > 0) return 'Delayed'
@@ -259,25 +243,6 @@ function Dashboard({
   }, [progressPercent, overdueMilestones])
 
   const healthStatusClass = healthStatus.replace(/\s+/g, '-').toLowerCase()
-  const healthReason = useMemo(() => {
-    if (healthStatus === 'Delayed') {
-      return `${overdueMilestones} milestone${
-        overdueMilestones === 1 ? '' : 's'
-      } overdue. Focus on the closest due date.`
-    }
-    if (healthStatus === 'On Track') {
-      return `${completedCount} of ${deliverables.length} deliverables done with no overdue milestones.`
-    }
-    return `${notStartedCount} deliverable${
-      notStartedCount === 1 ? '' : 's'
-    } not started yet.`
-  }, [
-    healthStatus,
-    overdueMilestones,
-    completedCount,
-    deliverables.length,
-    notStartedCount,
-  ])
 
   const handleToggleDeliverable = (id, isChecked) => {
     const nextDeliverables = deliverables.map((item) =>
@@ -364,45 +329,6 @@ function Dashboard({
     )
   }
 
-  const handleProjectChange = (field) => (event) => {
-    setProjectForm((prev) => ({
-      ...prev,
-      [field]: event.target.value,
-    }))
-  }
-
-  const handleProjectSubmit = (event) => {
-    event.preventDefault()
-    const name = projectForm.name.trim()
-    const owner = projectForm.owner.trim()
-    const status = projectForm.status
-
-    if (!name || !owner) {
-      return
-    }
-
-    const entry = {
-      id: Date.now(),
-      name,
-      owner,
-      status,
-    }
-    const nextProjects = [entry, ...projects]
-    setProjects(nextProjects)
-    localStorage.setItem(projectsStorageKey, JSON.stringify(nextProjects))
-    setSelectedProjectId(entry.id)
-
-    const activityEntry = {
-      id: Date.now() + 2,
-      text: `New project added: “${name}”.`,
-      date: 'Just now',
-    }
-    const nextActivity = [activityEntry, ...activity].slice(0, 6)
-    setActivity(nextActivity)
-    localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
-
-    setProjectForm({ name: '', owner: '', status: 'Planned' })
-  }
 
   const handleNoteChange = (field) => (event) => {
     setNoteForm((prev) => ({
@@ -444,9 +370,6 @@ function Dashboard({
     setNoteForm({ title: '', detail: '', category: 'Note' })
   }
 
-  const activeMilestones = derivedMilestones.filter(
-    (milestone) => milestone.status !== 'Completed'
-  ).length
   const getMilestoneProgress = (milestoneId) => {
     const scoped = deliverables.filter(
       (item) => item.milestoneId === milestoneId
@@ -457,58 +380,6 @@ function Dashboard({
       0
     )
     return Math.round((sum / scoped.length) * 100)
-  }
-
-  const nextAction = useMemo(() => {
-    if (overdueMilestones > 0) {
-      return {
-        title: 'Resolve overdue milestones',
-        detail:
-          'Reprioritize tasks tied to the nearest due milestone and update owners.',
-        badge: 'High priority',
-      }
-    }
-    if (notStartedCount > 0) {
-      return {
-        title: 'Kick off the next deliverable',
-        detail:
-          'Start the highest-impact deliverable to maintain momentum this week.',
-        badge: 'Recommended',
-      }
-    }
-    if (inProgressCount > 0) {
-      return {
-        title: 'Unblock in-progress work',
-        detail: 'Check dependencies and remove blockers to speed delivery.',
-        badge: 'In progress',
-      }
-    }
-    return {
-      title: 'Plan the next milestone',
-      detail:
-        'Define scope, owners, and target dates to keep the project moving.',
-      badge: 'Next up',
-    }
-  }, [overdueMilestones, notStartedCount, inProgressCount])
-
-  const totalMilestones = derivedMilestones.length
-  const milestoneCounts = {
-    completed: derivedMilestones.filter((item) => item.status === 'Completed')
-      .length,
-    inProgress: derivedMilestones.filter((item) => item.status === 'In Progress')
-      .length,
-    planned: derivedMilestones.filter((item) => item.status === 'Planned').length,
-  }
-  const milestonePercents = {
-    completed: totalMilestones
-      ? Math.round((milestoneCounts.completed / totalMilestones) * 100)
-      : 0,
-    inProgress: totalMilestones
-      ? Math.round((milestoneCounts.inProgress / totalMilestones) * 100)
-      : 0,
-    planned: totalMilestones
-      ? Math.round((milestoneCounts.planned / totalMilestones) * 100)
-      : 0,
   }
 
   useEffect(() => {
@@ -546,6 +417,7 @@ function Dashboard({
     suggestionsStorageKey,
     notesStorageKey,
     activityStorageKey,
+    getProjectKey,
   ])
 
   const activeProject = projects.find((project) => project.id === selectedProjectId)
