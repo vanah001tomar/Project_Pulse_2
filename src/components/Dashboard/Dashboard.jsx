@@ -152,6 +152,9 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   const [activity, setActivity] = useState(() =>
     readStorage(activityStorageKey, defaultActivity)
   )
+  const [milestones, setMilestones] = useState(() =>
+    readStorage('pp_milestones', defaultMilestones)
+  )
   const [notes, setNotes] = useState(() =>
     readStorage(notesStorageKey, defaultNotes)
   )
@@ -193,7 +196,25 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     (item) => item.status === 'not-started'
   ).length
 
-  const overdueMilestones = defaultMilestones.filter((milestone) => {
+  const deriveMilestoneStatus = (milestoneId, fallbackStatus) => {
+    const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
+    if (!scoped.length) return fallbackStatus
+    const doneCount = scoped.filter((item) => item.status === 'done').length
+    if (doneCount === scoped.length) return 'Completed'
+    const hasStarted = scoped.some((item) => item.status !== 'not-started')
+    return hasStarted ? 'In Progress' : 'Planned'
+  }
+
+  const derivedMilestones = useMemo(
+    () =>
+      milestones.map((milestone) => ({
+        ...milestone,
+        status: deriveMilestoneStatus(milestone.id, milestone.status),
+      })),
+    [milestones, deliverables]
+  )
+
+  const overdueMilestones = derivedMilestones.filter((milestone) => {
     if (milestone.status === 'Completed') return false
     const due = new Date(milestone.dueDate)
     return Number.isFinite(due.getTime()) && due < new Date()
@@ -395,7 +416,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     setNoteForm({ title: '', detail: '', category: 'Note' })
   }
 
-  const activeMilestones = defaultMilestones.filter(
+  const activeMilestones = derivedMilestones.filter(
     (milestone) => milestone.status !== 'Completed'
   ).length
   const getMilestoneProgress = (milestoneId) => {
@@ -442,13 +463,13 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     }
   }, [overdueMilestones, notStartedCount, inProgressCount])
 
-  const totalMilestones = defaultMilestones.length
+  const totalMilestones = derivedMilestones.length
   const milestoneCounts = {
-    completed: defaultMilestones.filter((item) => item.status === 'Completed')
+    completed: derivedMilestones.filter((item) => item.status === 'Completed')
       .length,
-    inProgress: defaultMilestones.filter((item) => item.status === 'In Progress')
+    inProgress: derivedMilestones.filter((item) => item.status === 'In Progress')
       .length,
-    planned: defaultMilestones.filter((item) => item.status === 'Planned').length,
+    planned: derivedMilestones.filter((item) => item.status === 'Planned').length,
   }
   const milestonePercents = {
     completed: totalMilestones
@@ -496,6 +517,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     )
     const nextSuggestions = readStorage(getProjectKey(suggestionsStorageKey), [])
     const nextNotes = readStorage(getProjectKey(notesStorageKey), defaultNotes)
+    const nextMilestones = readStorage('pp_milestones', defaultMilestones)
     const nextActivity = readStorage(
       getProjectKey(activityStorageKey),
       defaultActivity
@@ -503,6 +525,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     setDeliverables(nextDeliverables)
     setSuggestions(normalizeSuggestions(nextSuggestions))
     setNotes(nextNotes)
+    setMilestones(nextMilestones)
     setActivity(nextActivity)
   }, [
     selectedProjectId,
@@ -755,7 +778,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
               <h2 className="section-title">Milestones</h2>
               <div className="panel">
                 <div className="milestone-list">
-                  {defaultMilestones.map((milestone) => (
+                  {derivedMilestones.map((milestone) => (
                     <div key={milestone.id} className="milestone-row">
                       <div>
                         <p className="milestone-title">{milestone.title}</p>
@@ -789,7 +812,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
                   </p>
                 </div>
                 <div className="milestone-timeline">
-                  {defaultMilestones.map((milestone) => (
+                  {derivedMilestones.map((milestone) => (
                     <div key={milestone.id} className="timeline-item">
                       <div
                         className={`timeline-dot status-${milestone.status
@@ -814,7 +837,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
                 <h2 className="section-title">Deliverables</h2>
                 <div className="panel">
                   {deliverables.map((item) => {
-                    const milestone = defaultMilestones.find(
+                  const milestone = derivedMilestones.find(
                       (entry) => entry.id === item.milestoneId
                     )
                     return (

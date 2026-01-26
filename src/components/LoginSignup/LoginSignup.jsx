@@ -4,7 +4,7 @@ import './LoginSignup.css'
 import user_icon from '../Assets/person.png'
 import email_icon from '../Assets/email.png'
 import password_icon from '../Assets/password.png'
-function LoginSignup({ onAuthSuccess }) 
+function LoginSignup({ onAuthSuccess, onAuthCancel }) 
 {
     const [action, setAction] = useState('Sign Up')
     const [formValues, setFormValues] = useState({
@@ -152,6 +152,11 @@ function LoginSignup({ onAuthSuccess })
         switchAction('Sign Up')
       }
     }
+  const handleBack = () => {
+    if (onAuthCancel) {
+      onAuthCancel()
+    }
+  }
   return (
     <div className='container'>
         <div className='header'>
@@ -159,37 +164,42 @@ function LoginSignup({ onAuthSuccess })
             <div className='subtitle'>Welcome to Project Pulse</div>
             <div className='underline'></div>
         </div>
+        <button type="button" className="back-link" onClick={handleBack}>
+          ← Back to landing
+        </button>
         {message ? <div className={`message ${messageType}`}>{message}</div> : null}
-        <div className='input'>
-            {action==="Login"?<div></div>:<div className='inputs'>
-            <img src={user_icon} alt=" "/>
-            <input type="text" placeholder='Username' value={formValues.name} onChange={updateField('name')} />
-        </div>}
-        
-        <div className='inputs'>
-            <img src={email_icon} alt=" "/>
-            <input type="email" placeholder='Email' value={formValues.email} onChange={updateField('email')} />
-        </div>
-        <div className='inputs'>
-            <img src={password_icon} alt=" "/>
-            <input type="password" placeholder='Password' value={formValues.password} onChange={updateField('password')} />
-        </div>
-        </div>
-        {action==="Sign Up"?<div></div> :<div className="forgot-password">Forgot Password? <span>Click Here! </span></div> }
-        
-        <div className="submit-container">
-            <div
-              className={`submit ${action === 'Sign Up' ? 'active' : 'inactive'}`}
-              onClick={action === 'Sign Up' ? handlePrimaryAction : handleSecondaryAction}
-            >
-              Sign Up
-            </div>
-            <div
-              className={`submit ${action === 'Login' ? 'active' : 'inactive'}`}
-              onClick={action === 'Login' ? handlePrimaryAction : handleSecondaryAction}
-            >
-              Login
-            </div>
+        <div className="auth-body" key={action}>
+          <div className='input'>
+              {action==="Login"?<div></div>:<div className='inputs'>
+              <img src={user_icon} alt=" "/>
+              <input type="text" placeholder='Username' value={formValues.name} onChange={updateField('name')} />
+          </div>}
+          
+          <div className='inputs'>
+              <img src={email_icon} alt=" "/>
+              <input type="email" placeholder='Email' value={formValues.email} onChange={updateField('email')} />
+          </div>
+          <div className='inputs'>
+              <img src={password_icon} alt=" "/>
+              <input type="password" placeholder='Password' value={formValues.password} onChange={updateField('password')} />
+          </div>
+          </div>
+          {action==="Sign Up"?<div></div> :<div className="forgot-password">Forgot Password? <span>Click Here! </span></div> }
+          
+          <div className="submit-container">
+              <div
+                className={`submit ${action === 'Sign Up' ? 'active' : 'inactive'}`}
+                onClick={action === 'Sign Up' ? handlePrimaryAction : handleSecondaryAction}
+              >
+                Sign Up
+              </div>
+              <div
+                className={`submit ${action === 'Login' ? 'active' : 'inactive'}`}
+                onClick={action === 'Login' ? handlePrimaryAction : handleSecondaryAction}
+              >
+                Login
+              </div>
+          </div>
         </div>
     </div>
   )

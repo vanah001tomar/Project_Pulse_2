@@ -65,6 +65,38 @@
   background: linear-gradient(90deg, #7c5cff, #22d3ee);
 }
 
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: authFadeIn 0.35s ease;
+}
+
+.auth-body .input {
+  margin: 0;
+}
+
+@keyframes authFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.back-link {
+  background: none;
+  border: none;
+  color: #7dd3fc;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  align-self: center;
+}
+
 .input {
   display: flex;
   flex-direction: column;
