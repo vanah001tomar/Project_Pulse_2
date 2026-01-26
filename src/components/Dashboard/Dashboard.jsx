@@ -87,7 +87,14 @@ const defaultNotes = [
   },
 ]
 
-function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
+function Dashboard({
+  currentUser,
+  onLogout,
+  theme,
+  onThemeToggle,
+  initialProjectId,
+  onBackToProjects,
+}) {
   const deliverablesStorageKey = useMemo(() => 'pp_deliverables', [])
   const suggestionsStorageKey = useMemo(() => 'pp_suggestions', [])
   const activityStorageKey = useMemo(() => 'pp_activity', [])
@@ -141,6 +148,9 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   )
   const [selectedProjectId, setSelectedProjectId] = useState(() => {
     const initialProjects = readStorage(projectsStorageKey, [])
+    if (initialProjectId) {
+      return initialProjectId
+    }
     return initialProjects[0]?.id || null
   })
   const [deliverables, setDeliverables] = useState(() =>
@@ -166,11 +176,32 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   const [suggestionForm, setSuggestionForm] = useState({
     title: '',
     detail: '',
+    category: 'Other',
   })
   const [noteForm, setNoteForm] = useState({
     title: '',
     detail: '',
     category: 'Note',
+  })
+  const [milestoneFilter, setMilestoneFilter] = useState('all')
+  const [milestoneSort, setMilestoneSort] = useState('dueDate')
+  const [openMilestoneGroups, setOpenMilestoneGroups] = useState(() =>
+    new Set(defaultMilestones.map((milestone) => milestone.id))
+  )
+  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false)
+  const [isDeliverableModalOpen, setIsDeliverableModalOpen] = useState(false)
+  const [milestoneForm, setMilestoneForm] = useState({
+    title: '',
+    description: '',
+    status: 'In Progress',
+    dueDate: '',
+  })
+  const [deliverableForm, setDeliverableForm] = useState({
+    title: '',
+    milestoneId: '',
+    dueDate: '',
+    notes: '',
+    status: 'not-started',
   })
 
   const statusWeights = {
@@ -248,15 +279,11 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     notStartedCount,
   ])
 
-  const cycleStatus = (status) => {
-    if (status === 'not-started') return 'in-progress'
-    if (status === 'in-progress') return 'done'
-    return 'not-started'
-  }
-
-  const handleToggleDeliverable = (id) => {
+  const handleToggleDeliverable = (id, isChecked) => {
     const nextDeliverables = deliverables.map((item) =>
-      item.id === id ? { ...item, status: cycleStatus(item.status) } : item
+      item.id === id
+        ? { ...item, status: isChecked ? 'done' : 'not-started' }
+        : item
     )
     setDeliverables(nextDeliverables)
     localStorage.setItem(
@@ -296,6 +323,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
       id: Date.now(),
       title,
       detail,
+      category: suggestionForm.category || 'Other',
       createdAt: 'Just now',
       likeCount: 0,
       liked: false,
@@ -316,7 +344,7 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
     setActivity(nextActivity)
     localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
 
-    setSuggestionForm({ title: '', detail: '' })
+    setSuggestionForm({ title: '', detail: '', category: 'Other' })
   }
 
   const handleToggleSuggestionLike = (id) => {
@@ -483,32 +511,17 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
       : 0,
   }
 
-  const navItems = [
-    { id: 'overview', label: 'Project Overview' },
-    { id: 'insights', label: 'Pulse Insights' },
-    { id: 'projects', label: 'Projects' },
-    { id: 'milestones', label: 'Milestones' },
-    { id: 'deliverables', label: 'Deliverables' },
-    { id: 'suggestions', label: 'Feature Suggestions' },
-    { id: 'notes', label: 'Notes & Announcements' },
-    { id: 'activity', label: 'Activity Snapshot' },
-  ]
-
-  const [activeSection, setActiveSection] = useState('overview')
-
-  const handleNavigate = (id) => {
-    setActiveSection(id)
-    const section = document.getElementById(id)
-    if (section) {
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }
-
   useEffect(() => {
     if (!selectedProjectId && projects.length > 0) {
       setSelectedProjectId(projects[0].id)
     }
   }, [projects, selectedProjectId])
+
+  useEffect(() => {
+    if (initialProjectId) {
+      setSelectedProjectId(initialProjectId)
+    }
+  }, [initialProjectId])
 
   useEffect(() => {
     if (!selectedProjectId) return
@@ -536,448 +549,717 @@ function Dashboard({ currentUser, onLogout, theme, onThemeToggle }) {
   ])
 
   const activeProject = projects.find((project) => project.id === selectedProjectId)
+  const milestoneTotal = derivedMilestones.length
+  const milestoneCompleted = derivedMilestones.filter(
+    (milestone) => milestone.status === 'Completed'
+  ).length
+  const deliverableTotal = deliverables.length
+  const deliverableCompleted = deliverables.filter(
+    (item) => item.status === 'done'
+  ).length
+  const milestoneGroups = useMemo(() => {
+    return derivedMilestones.map((milestone) => ({
+      ...milestone,
+      deliverables: deliverables.filter(
+        (item) => item.milestoneId === milestone.id
+      ),
+    }))
+  }, [derivedMilestones, deliverables])
+  const filteredMilestones = milestoneGroups
+    .filter((milestone) => {
+      if (milestoneFilter === 'all') return true
+      if (milestoneFilter === 'in-progress') {
+        return milestone.status === 'In Progress'
+      }
+      if (milestoneFilter === 'completed') {
+        return milestone.status === 'Completed'
+      }
+      return true
+    })
+    .sort((a, b) => {
+      if (milestoneSort === 'dueDate') {
+        return new Date(a.dueDate) - new Date(b.dueDate)
+      }
+      return a.title.localeCompare(b.title)
+    })
+
+  const toggleMilestoneGroup = (id) => {
+    setOpenMilestoneGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const updateMilestoneField = (field) => (event) => {
+    setMilestoneForm((prev) => ({ ...prev, [field]: event.target.value }))
+  }
+
+  const updateDeliverableField = (field) => (event) => {
+    setDeliverableForm((prev) => ({ ...prev, [field]: event.target.value }))
+  }
+
+  const openMilestoneModal = () => setIsMilestoneModalOpen(true)
+  const closeMilestoneModal = () => {
+    setIsMilestoneModalOpen(false)
+    setMilestoneForm({
+      title: '',
+      description: '',
+      status: 'In Progress',
+      dueDate: '',
+    })
+  }
+
+  const openDeliverableModal = () => {
+    const fallbackMilestone = derivedMilestones[0]?.id || ''
+    setDeliverableForm((prev) => ({
+      ...prev,
+      milestoneId: prev.milestoneId || String(fallbackMilestone),
+    }))
+    setIsDeliverableModalOpen(true)
+  }
+
+  const closeDeliverableModal = () => {
+    setIsDeliverableModalOpen(false)
+    setDeliverableForm({
+      title: '',
+      milestoneId: '',
+      dueDate: '',
+      notes: '',
+      status: 'not-started',
+    })
+  }
+
+  const handleCreateMilestone = (event) => {
+    event.preventDefault()
+    const title = milestoneForm.title.trim()
+    if (!title) return
+    const entry = {
+      id: Date.now(),
+      title,
+      description: milestoneForm.description.trim() || 'No description added yet.',
+      dueDate: milestoneForm.dueDate || 'TBD',
+      status: milestoneForm.status,
+    }
+    const nextMilestones = [entry, ...milestones]
+    setMilestones(nextMilestones)
+    localStorage.setItem('pp_milestones', JSON.stringify(nextMilestones))
+    setOpenMilestoneGroups((prev) => new Set(prev).add(entry.id))
+    closeMilestoneModal()
+  }
+
+  const handleCreateDeliverable = (event) => {
+    event.preventDefault()
+    const title = deliverableForm.title.trim()
+    if (!title || !deliverableForm.milestoneId) return
+    const entry = {
+      id: Date.now(),
+      milestoneId: Number(deliverableForm.milestoneId),
+      title,
+      status: deliverableForm.status,
+      dueDate: deliverableForm.dueDate || 'TBD',
+      notes: deliverableForm.notes.trim(),
+    }
+    const nextDeliverables = [entry, ...deliverables]
+    setDeliverables(nextDeliverables)
+    localStorage.setItem(
+      getProjectKey(deliverablesStorageKey),
+      JSON.stringify(nextDeliverables)
+    )
+    setOpenMilestoneGroups((prev) =>
+      new Set(prev).add(Number(deliverableForm.milestoneId))
+    )
+    closeDeliverableModal()
+  }
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-layout">
-        <aside className="project-sidebar">
-          <div className="project-sidebar-header">
-            <p className="section-title">Projects</p>
-            <p className="section-subtitle">
-              Choose a project to see its pulse.
-            </p>
-          </div>
-          <form className="project-form" onSubmit={handleProjectSubmit}>
-            <input
-              type="text"
-              placeholder="Project name"
-              value={projectForm.name}
-              onChange={handleProjectChange('name')}
-            />
-            <input
-              type="text"
-              placeholder="Owner or team"
-              value={projectForm.owner}
-              onChange={handleProjectChange('owner')}
-            />
-            <select
-              value={projectForm.status}
-              onChange={handleProjectChange('status')}
-            >
-              <option value="Planned">Planned</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-            <button type="submit">Add project</button>
-          </form>
-          <div className="project-list">
-            {projects.length === 0 ? (
-              <p className="empty-state">No projects yet.</p>
-            ) : (
-              projects.map((project) => (
-                <button
-                  key={project.id}
-                  type="button"
-                  className={`project-card ${
-                    project.id === selectedProjectId ? 'active' : ''
-                  }`}
-                  onClick={() => setSelectedProjectId(project.id)}
-                >
-                  <div>
-                    <p className="project-title">{project.name}</p>
-                    <p className="project-meta">{project.owner}</p>
-                  </div>
-                  <span
-                    className={`status-chip status-${project.status
-                      .replace(/\s+/g, '-')
-                      .toLowerCase()}`}
-                  >
-                    {project.status}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </aside>
-
-        <div className="dashboard-main">
-          <div className="dashboard-header">
-            <div>
-              <p className="dashboard-kicker">Project Pulse</p>
-              <h1 className="dashboard-title">
-                Welcome back{currentUser?.name ? `, ${currentUser.name}` : ''}!
-              </h1>
-              <p className="dashboard-subtitle">
-                {activeProject?.name
-                  ? `Viewing: ${activeProject.name}`
-                  : 'Track progress, prioritize milestones, and capture new ideas.'}
-              </p>
-              <span className="dashboard-role">
-                Role: {currentUser?.role ? currentUser.role : 'Manager'}
-              </span>
-            </div>
-            <div className="dashboard-actions">
-              <button className="theme-toggle" onClick={onThemeToggle}>
-                {theme === 'light' ? 'Dark mode' : 'Light mode'}
-              </button>
-              <button className="dashboard-logout" onClick={onLogout}>
-                Log out
-              </button>
-            </div>
-          </div>
-
-          <nav className="dashboard-nav">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                className={`nav-pill ${activeSection === item.id ? 'active' : ''}`}
-                onClick={() => handleNavigate(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          <section className="dashboard-section" id="overview">
-            <div className="section-header">
-              <h2 className="section-title">Project Overview</h2>
-              <p className="section-subtitle">
-                Snapshot of health, progress, and urgency.
-              </p>
-            </div>
-            <div className="overview-grid">
-          <div className="overview-card">
-            <span className="overview-label">Project health</span>
-            <span className={`overview-value health health-${healthStatusClass}`}>
-              {healthStatus}
-            </span>
-            <p className="overview-meta">
-                  {healthReason}
-            </p>
-          </div>
-          <div className="overview-card">
-            <span className="overview-label">Overall progress</span>
-            <span className="overview-value">{progressPercent}%</span>
-            <div className="progress-bar">
-              <span style={{ width: `${progressPercent}%` }} />
-            </div>
-            <p className="overview-meta">
-              {completedCount} done · {inProgressCount} in progress ·{' '}
-              {notStartedCount} not started.
-            </p>
-          </div>
-          <div className="overview-card">
-            <span className="overview-label">Key dates</span>
-            <span className="overview-value">{projectDates.startDate}</span>
-            <p className="overview-meta">
-              Target completion: {projectDates.targetDate}.
-            </p>
-          </div>
-          <div className="overview-card">
-            <span className="overview-label">Needs attention</span>
-            <span className="overview-value">{needsAttentionCount}</span>
-            <p className="overview-meta">
-              {overdueMilestones} overdue milestones · {notStartedCount}{' '}
-              deliverables not started.
-            </p>
+    <div className="dashboard-page">
+      <header className="dashboard-topbar">
+        <div className="topbar-left">
+          {onBackToProjects ? (
+            <button className="icon-button" onClick={onBackToProjects}>
+              ←
+            </button>
+          ) : null}
+          <div>
+            <h1>{activeProject?.name || 'Project Pulse'}</h1>
+            <p>Project Visibility Dashboard</p>
           </div>
         </div>
-          </section>
+        <div className="topbar-search">
+          <span className="search-icon">🔍</span>
+          <input type="text" placeholder="Search milestones, deliverables..." />
+        </div>
+        <div className="topbar-actions">
+          <span className={`health-pill health-${healthStatusClass}`}>
+            Health: {healthStatus}
+          </span>
+          <button className="icon-button" onClick={onThemeToggle}>
+            {theme === 'light' ? '🌙' : '☀️'}
+          </button>
+          <button className="icon-button" onClick={onLogout}>
+            ⎋
+          </button>
+          <div className="user-chip">
+            {currentUser?.name ? currentUser.name.charAt(0) : 'U'}
+          </div>
+        </div>
+      </header>
 
-          <section className="dashboard-section" id="next-action">
-            <div className="section-header">
-              <h2 className="section-title">Next Action</h2>
-              <p className="section-subtitle">
-                Clear, contextual guidance to move the project forward.
+      <section className="overview-card">
+        <div className="overview-title">
+          <h2>Project Overview</h2>
+        </div>
+        <div className="overview-content">
+          <div className="progress-ring">
+            <div
+              className="progress-ring-circle"
+              style={{ '--progress': progressPercent }}
+            >
+              <span>{progressPercent}%</span>
+            </div>
+            <p>Overall Progress</p>
+          </div>
+          <div className="overview-metrics">
+            <div className="metric-card">
+              <span>Milestones</span>
+              <p>
+                {milestoneCompleted}/{milestoneTotal}
               </p>
             </div>
-            <div className="panel next-action">
-              <div>
-                <p className="next-action-title">{nextAction.title}</p>
-                <p className="next-action-detail">{nextAction.detail}</p>
-              </div>
-              <span className="next-action-badge">{nextAction.badge}</span>
-            </div>
-          </section>
-
-          <section className="dashboard-section" id="insights">
-            <div className="section-header">
-              <h2 className="section-title">Pulse Insights</h2>
-              <p className="section-subtitle">
-                Visualize progress and milestone distribution at a glance.
+            <div className="metric-card">
+              <span>Deliverables</span>
+              <p>
+                {deliverableCompleted}/{deliverableTotal}
               </p>
             </div>
-            <div className="insights-grid">
-          <div className="panel chart-card">
-            <div className="chart-header">
-              <div>
-                <p className="chart-title">Completion Progress</p>
-                <p className="chart-meta">
-                  Deliverables completed vs total scope.
-                </p>
-              </div>
-              <span className="chart-badge">{progressPercent}%</span>
-            </div>
-            <div
-              className="pie-chart"
-              style={{
-                '--value': progressPercent,
-                '--pie-color': '#22d3ee',
-              }}
-            >
-              <div className="pie-center">
-                <span>{progressPercent}%</span>
-                <p>Complete</p>
-              </div>
-            </div>
           </div>
-
-          <div className="panel chart-card">
-            <div className="chart-header">
-              <div>
-                <p className="chart-title">Milestone Status</p>
-                <p className="chart-meta">
-                  Planned vs in-progress vs completed.
-                </p>
-              </div>
-              <span className="chart-badge">{totalMilestones}</span>
-            </div>
-            <div
-              className="pie-chart multi"
-              style={{
-                '--completed': milestonePercents.completed,
-                '--in-progress': milestonePercents.inProgress,
-                '--planned': milestonePercents.planned,
-              }}
-            >
-              <div className="pie-center">
-                <span>{milestoneCounts.inProgress}</span>
-                <p>Active</p>
-              </div>
-            </div>
-            <div className="chart-legend">
-              <div className="legend-item">
-                <span className="legend-dot completed" />
-                Completed ({milestonePercents.completed}%)
-              </div>
-              <div className="legend-item">
-                <span className="legend-dot in-progress" />
-                In Progress ({milestonePercents.inProgress}%)
-              </div>
-              <div className="legend-item">
-                <span className="legend-dot planned" />
-                Planned ({milestonePercents.planned}%)
-              </div>
-            </div>
+          <div className="overview-description">
+            <p>
+              {activeProject?.description ||
+                'Complete redesign of our mobile application with improved UX and performance.'}
+            </p>
+            <button type="button" className="link-button">
+              View notes and announcements →
+            </button>
           </div>
-            </div>
-          </section>
+        </div>
+      </section>
 
-          <div className="dashboard-columns">
-            <section className="dashboard-section" id="milestones">
-              <h2 className="section-title">Milestones</h2>
-              <div className="panel">
-                <div className="milestone-list">
-                  {derivedMilestones.map((milestone) => (
-                    <div key={milestone.id} className="milestone-row">
-                      <div>
-                        <p className="milestone-title">{milestone.title}</p>
-                        <p className="milestone-desc">{milestone.description}</p>
-                        <div className="milestone-progress">
-                          <span
-                            style={{
-                              width: `${getMilestoneProgress(milestone.id)}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <div className="milestone-meta">
-                        <span
-                          className={`status-chip status-${milestone.status
-                            .replace(/\s+/g, '-')
-                            .toLowerCase()}`}
-                        >
-                          {milestone.status}
-                        </span>
-                        <span className="milestone-date">{milestone.dueDate}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="milestone-divider" />
-                <div className="timeline-header">
-                  <p className="timeline-title">Milestone timeline view</p>
-                  <p className="timeline-subtitle">
-                    Track key due dates and completion at a glance.
+      <section className="milestones-section">
+        <div className="section-header-row">
+          <div>
+            <h2>Milestones</h2>
+            <p>Track project milestones and their status</p>
+          </div>
+          <button className="primary-button" onClick={openMilestoneModal}>
+            + New Milestone
+          </button>
+        </div>
+        <div className="milestone-controls">
+          <div className="filter-pill-group">
+            <button
+              className={`filter-pill ${
+                milestoneFilter === 'all' ? 'active' : ''
+              }`}
+              onClick={() => setMilestoneFilter('all')}
+            >
+              All
+            </button>
+            <button
+              className={`filter-pill ${
+                milestoneFilter === 'in-progress' ? 'active' : ''
+              }`}
+              onClick={() => setMilestoneFilter('in-progress')}
+            >
+              In Progress
+            </button>
+            <button
+              className={`filter-pill ${
+                milestoneFilter === 'completed' ? 'active' : ''
+              }`}
+              onClick={() => setMilestoneFilter('completed')}
+            >
+              Completed
+            </button>
+          </div>
+          <div className="milestone-sort">
+            <span>Sort:</span>
+            <select
+              value={milestoneSort}
+              onChange={(event) => setMilestoneSort(event.target.value)}
+            >
+              <option value="dueDate">Due Date</option>
+              <option value="title">Title</option>
+            </select>
+          </div>
+        </div>
+        <div className="milestone-cards">
+          {filteredMilestones.map((milestone) => (
+            <div key={milestone.id} className="milestone-card">
+              <div className="milestone-card-top">
+                <div>
+                  <h3>{milestone.title}</h3>
+                  <p>
+                    Due: {milestone.dueDate} · {getMilestoneProgress(milestone.id)}%
+                    complete
                   </p>
                 </div>
-                <div className="milestone-timeline">
-                  {derivedMilestones.map((milestone) => (
-                    <div key={milestone.id} className="timeline-item">
-                      <div
-                        className={`timeline-dot status-${milestone.status
-                          .replace(/\s+/g, '-')
-                          .toLowerCase()}`}
-                      />
-                      <div className="timeline-card">
-                        <p className="timeline-card-title">{milestone.title}</p>
-                        <p className="timeline-card-date">{milestone.dueDate}</p>
-                        <p className="timeline-card-progress">
-                          {getMilestoneProgress(milestone.id)}% complete
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <span
+                  className={`status-chip status-${milestone.status
+                    .replace(/\s+/g, '-')
+                    .toLowerCase()}`}
+                >
+                  {milestone.status}
+                </span>
               </div>
-            </section>
+              <div className="milestone-progress-bar">
+                <span
+                  style={{ width: `${getMilestoneProgress(milestone.id)}%` }}
+                />
+              </div>
+              <p className="milestone-description">{milestone.description}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="dashboard-stack">
-              <section className="dashboard-section" id="deliverables">
-                <h2 className="section-title">Deliverables</h2>
-                <div className="panel">
-                  {deliverables.map((item) => {
-                  const milestone = derivedMilestones.find(
-                      (entry) => entry.id === item.milestoneId
-                    )
-                    return (
-                      <div key={item.id} className="deliverable-row">
-                        <button
-                          type="button"
-                          className={`deliverable-status status-${item.status}`}
-                          onClick={() => handleToggleDeliverable(item.id)}
-                        >
-                          {item.status.replace('-', ' ')}
-                        </button>
-                        <div>
-                          <p className="deliverable-title">{item.title}</p>
-                          <p className="deliverable-meta">
-                            {milestone ? milestone.title : 'General'}
-                          </p>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
-
-              <section className="dashboard-section" id="activity">
-                <h2 className="section-title">Activity Snapshot</h2>
-                <div className="panel">
-                  <div className="activity-list">
-                    {activity.map((item) => (
-                      <div key={item.id} className="activity-row">
-                        <p>{item.text}</p>
-                        <span>{item.date}</span>
-                      </div>
-                    ))}
+      <section className="deliverables-section">
+        <div className="section-header-row">
+          <div>
+            <h2>Deliverables</h2>
+            <p>Manage deliverables and track completion progress</p>
+          </div>
+          <button className="primary-button" onClick={openDeliverableModal}>
+            + New Deliverable
+          </button>
+        </div>
+        <div className="deliverable-groups">
+          {milestoneGroups.map((milestone) => (
+            <div key={milestone.id} className="deliverable-group">
+              <button
+                type="button"
+                className="deliverable-group-header"
+                onClick={() => toggleMilestoneGroup(milestone.id)}
+              >
+                <div>
+                  <h3>{milestone.title}</h3>
+                  <div className="deliverable-group-progress">
+                    <span style={{ width: `${getMilestoneProgress(milestone.id)}%` }} />
                   </div>
                 </div>
-              </section>
+                <span className="chevron">
+                  {openMilestoneGroups.has(milestone.id) ? '▾' : '▸'}
+                </span>
+              </button>
+              {openMilestoneGroups.has(milestone.id) ? (
+                <div className="deliverable-items">
+                  <button type="button" className="inline-link">
+                    + Add deliverable to {milestone.title}
+                  </button>
+                  {milestone.deliverables.map((item) => (
+                    <label key={item.id} className="deliverable-item">
+                      <input
+                        type="checkbox"
+                        checked={item.status === 'done'}
+                        onChange={(event) =>
+                          handleToggleDeliverable(item.id, event.target.checked)
+                        }
+                      />
+                      <span className={item.status === 'done' ? 'done' : ''}>
+                        {item.title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
             </div>
-          </div>
+          ))}
+        </div>
+      </section>
 
-          <div className="dashboard-columns">
-            <section className="dashboard-section" id="suggestions">
-              <h2 className="section-title">Feature Suggestions</h2>
-              <div className="panel">
-                <form className="suggestion-form" onSubmit={handleSuggestionSubmit}>
-                  <input
-                    type="text"
-                    placeholder="Suggestion title"
-                    value={suggestionForm.title}
-                    onChange={handleSuggestionChange('title')}
-                  />
-                  <textarea
-                    placeholder="Describe the idea and expected impact"
-                    value={suggestionForm.detail}
-                    onChange={handleSuggestionChange('detail')}
-                    rows={3}
-                  />
-                  <button type="submit">Submit idea</button>
-                </form>
-                <div className="suggestion-list">
-                  {suggestions.length === 0 ? (
-                    <p className="empty-state">No suggestions yet.</p>
-                  ) : (
-                    suggestions.map((suggestion) => (
-                      <div key={suggestion.id} className="suggestion-card">
-                        <div>
-                          <p className="suggestion-title">{suggestion.title}</p>
-                          <p className="suggestion-detail">{suggestion.detail}</p>
-                        </div>
-                        <div className="suggestion-meta">
-                          <button
-                            type="button"
-                            className={`suggestion-like ${
-                              suggestion.liked ? 'liked' : ''
-                            }`}
-                            onClick={() => handleToggleSuggestionLike(suggestion.id)}
-                          >
-                            {suggestion.liked ? 'Liked' : 'Like'} ·{' '}
-                            {suggestion.likeCount}
-                          </button>
+      <section className="suggestions-section">
+        <div className="section-header-row">
+          <div>
+            <h2>Feature Suggestions</h2>
+            <p>Share your ideas and vote on features that matter</p>
+          </div>
+        </div>
+        <div className="suggestions-grid">
+          <div className="suggestion-form-card">
+            <h3>Share Your Idea</h3>
+            <p>Help us improve the project</p>
+            <form className="suggestion-form" onSubmit={handleSuggestionSubmit}>
+              <label>
+                Title *
+                <input
+                  type="text"
+                  placeholder="What feature would you like to see?"
+                  value={suggestionForm.title}
+                  onChange={handleSuggestionChange('title')}
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  placeholder="Tell us more about your idea... (optional)"
+                  value={suggestionForm.detail}
+                  onChange={handleSuggestionChange('detail')}
+                  rows={4}
+                />
+              </label>
+              <label>
+                Category
+                <select
+                  value={suggestionForm.category}
+                  onChange={handleSuggestionChange('category')}
+                >
+                  <option value="UX">UX</option>
+                  <option value="Performance">Performance</option>
+                  <option value="Integration">Integration</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <button type="submit">Submit Suggestion</button>
+            </form>
+          </div>
+          <div className="suggestions-list-card">
+            <div className="suggestions-header">
+              <div>
+                <h3>{suggestions.length} Suggestions</h3>
+                <span>{Math.min(suggestions.length, 2)} popular</span>
+              </div>
+              <div className="suggestions-sort">
+                <span>Sort:</span>
+                <select>
+                  <option>Newest</option>
+                  <option>Most liked</option>
+                </select>
+              </div>
+            </div>
+            <div className="suggestion-list">
+              {suggestions.length === 0 ? (
+                <p className="empty-state">No suggestions yet.</p>
+              ) : (
+                suggestions.map((suggestion) => (
+                  <div
+                    key={suggestion.id}
+                    className={`suggestion-card ${
+                      suggestion.likeCount >= 5 ? 'highlight' : ''
+                    }`}
+                  >
+                    <div className="suggestion-card-header">
+                      <div>
+                        <p className="suggestion-title">{suggestion.title}</p>
+                        <div className="suggestion-tags">
+                          <span className="suggestion-tag">
+                            {suggestion.category || 'Other'}
+                          </span>
                           <span className="suggestion-date">
                             {suggestion.createdAt}
                           </span>
                         </div>
                       </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section className="dashboard-section" id="notes">
-              <h2 className="section-title">Notes & Announcements</h2>
-              <div className="panel">
-                <form className="notes-form" onSubmit={handleNoteSubmit}>
-                  <input
-                    type="text"
-                    placeholder="Update title"
-                    value={noteForm.title}
-                    onChange={handleNoteChange('title')}
-                  />
-                  <textarea
-                    placeholder="Share a note or announcement"
-                    value={noteForm.detail}
-                    onChange={handleNoteChange('detail')}
-                    rows={3}
-                  />
-                  <div className="notes-actions">
-                    <select
-                      value={noteForm.category}
-                      onChange={handleNoteChange('category')}
-                    >
-                      <option value="Note">Note</option>
-                      <option value="Announcement">Announcement</option>
-                    </select>
-                    <button type="submit">Post update</button>
+                      {suggestion.likeCount >= 5 ? (
+                        <span className="suggestion-badge">Popular</span>
+                      ) : null}
+                    </div>
+                    <p className="suggestion-detail">{suggestion.detail}</p>
+                    <div className="suggestion-divider" />
+                    <div className="suggestion-footer">
+                      <span className="suggestion-label">Feature suggestion</span>
+                      <button
+                        type="button"
+                        className={`suggestion-like ${
+                          suggestion.liked ? 'liked' : ''
+                        }`}
+                        onClick={() => handleToggleSuggestionLike(suggestion.id)}
+                      >
+                        {suggestion.likeCount} likes
+                      </button>
+                    </div>
                   </div>
-                </form>
-                <div className="notes-list">
-                  {notes.length === 0 ? (
-                    <p className="empty-state">No notes yet.</p>
-                  ) : (
-                    notes.map((note) => (
-                      <div key={note.id} className="notes-card">
-                        <div>
-                          <p className="notes-title">{note.title}</p>
-                          <p className="notes-detail">{note.detail}</p>
-                        </div>
-                        <div className="notes-meta">
-                          <span className="notes-tag">{note.category}</span>
-                          <span className="notes-date">{note.createdAt}</span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </section>
+                ))
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <section className="activity-section">
+        <div className="section-header-row">
+          <div>
+            <h2>Activity Snapshot</h2>
+            <p>Recent project updates and changes</p>
+          </div>
+        </div>
+        <div className="activity-list-card">
+          {activity.map((item) => {
+            const text = item.text || ''
+            let type = 'note'
+            if (text.toLowerCase().includes('milestone')) type = 'milestone'
+            if (text.toLowerCase().includes('deliverable')) type = 'deliverable'
+            if (text.toLowerCase().includes('suggestion')) type = 'suggestion'
+            if (text.toLowerCase().includes('like')) type = 'like'
+            return (
+              <div key={item.id} className={`activity-item ${type}`}>
+                <div className="activity-icon">
+                  {type === 'milestone' && '📌'}
+                  {type === 'deliverable' && '✅'}
+                  {type === 'suggestion' && '✚'}
+                  {type === 'like' && '❤'}
+                  {type === 'note' && '•'}
+                </div>
+                <div>
+                  <p>{item.text}</p>
+                  <span>{item.date}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="notes-section">
+        <div className="section-header-row">
+          <div>
+            <h2>Notes & Announcements</h2>
+            <p>Project notes and team announcements (Markdown supported)</p>
+          </div>
+        </div>
+        <div className="notes-split">
+          <div className="notes-editor-card">
+            <h3>Editor</h3>
+            <form className="notes-form" onSubmit={handleNoteSubmit}>
+              <label className="notes-field">
+                Title *
+                <input
+                  type="text"
+                  placeholder="Add a short, clear title"
+                  value={noteForm.title}
+                  onChange={handleNoteChange('title')}
+                  required
+                />
+              </label>
+              <label className="notes-field">
+                Category
+                <select
+                  value={noteForm.category}
+                  onChange={handleNoteChange('category')}
+                >
+                  <option value="Note">Note</option>
+                  <option value="Announcement">Announcement</option>
+                </select>
+              </label>
+              <label className="notes-field">
+                Message
+                <textarea
+                  rows={8}
+                  placeholder="Share a note or announcement"
+                  value={noteForm.detail}
+                  onChange={handleNoteChange('detail')}
+                />
+              </label>
+              <div className="notes-actions">
+                <span className="notes-hint">
+                  Tip: Use headings or bullet points for clarity.
+                </span>
+                <button type="submit">Post update</button>
+              </div>
+            </form>
+          </div>
+          <div className="notes-preview-card">
+            <h3>Preview</h3>
+            <div className="notes-preview">
+              <p className="notes-preview-title">
+                {noteForm.title || notes[0]?.title || 'Project Notes'}
+              </p>
+              <p className="notes-preview-body">
+                {noteForm.detail ||
+                  notes[0]?.detail ||
+                  'Share updates with your team. Your latest note will appear here.'}
+              </p>
+              <div className="notes-preview-meta">
+                <span className="notes-tag">
+                  {noteForm.category || notes[0]?.category || 'Note'}
+                </span>
+                <span className="notes-date">
+                  {noteForm.title || noteForm.detail
+                    ? 'Draft'
+                    : notes[0]?.createdAt || 'Just now'}
+                </span>
+              </div>
+            </div>
+            <div className="notes-list">
+              {notes.length === 0 ? (
+                <p className="empty-state">No notes yet.</p>
+              ) : (
+                notes.map((note) => (
+                  <div key={note.id} className="notes-card">
+                    <div>
+                      <p className="notes-title">{note.title}</p>
+                      <p className="notes-detail">{note.detail}</p>
+                    </div>
+                    <div className="notes-meta">
+                      <span className="notes-tag">{note.category}</span>
+                      <span className="notes-date">{note.createdAt}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {isDeliverableModalOpen ? (
+        <div className="dashboard-modal-overlay" onClick={closeDeliverableModal}>
+          <div
+            className="dashboard-modal-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Create New Deliverable</h3>
+            <form className="dashboard-modal-form" onSubmit={handleCreateDeliverable}>
+              <label>
+                Title *
+                <input
+                  type="text"
+                  value={deliverableForm.title}
+                  onChange={updateDeliverableField('title')}
+                  placeholder="Add deliverable title"
+                  required
+                />
+              </label>
+              <label>
+                Milestone *
+                <select
+                  value={deliverableForm.milestoneId}
+                  onChange={updateDeliverableField('milestoneId')}
+                  required
+                >
+                  <option value="">Select a milestone</option>
+                  {derivedMilestones.map((milestone) => (
+                    <option key={milestone.id} value={milestone.id}>
+                      {milestone.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Due Date
+                <input
+                  type="date"
+                  value={deliverableForm.dueDate}
+                  onChange={updateDeliverableField('dueDate')}
+                />
+              </label>
+              <label>
+                Notes
+                <textarea
+                  rows={3}
+                  value={deliverableForm.notes}
+                  onChange={updateDeliverableField('notes')}
+                  placeholder="Add additional notes"
+                />
+              </label>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={deliverableForm.status === 'done'}
+                  onChange={(event) =>
+                    setDeliverableForm((prev) => ({
+                      ...prev,
+                      status: event.target.checked ? 'done' : 'not-started',
+                    }))
+                  }
+                />
+                Mark as completed
+              </label>
+              <div className="dashboard-modal-actions">
+                <button type="submit" className="dashboard-modal-primary">
+                  Create Deliverable
+                </button>
+                <button
+                  type="button"
+                  className="dashboard-modal-secondary"
+                  onClick={closeDeliverableModal}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      {isMilestoneModalOpen ? (
+        <div className="dashboard-modal-overlay" onClick={closeMilestoneModal}>
+          <div
+            className="dashboard-modal-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3>Create New Milestone</h3>
+            <form className="dashboard-modal-form" onSubmit={handleCreateMilestone}>
+              <label>
+                Title *
+                <input
+                  type="text"
+                  value={milestoneForm.title}
+                  onChange={updateMilestoneField('title')}
+                  placeholder="Add milestone title"
+                  required
+                />
+              </label>
+              <label>
+                Status *
+                <select
+                  value={milestoneForm.status}
+                  onChange={updateMilestoneField('status')}
+                  required
+                >
+                  <option value="Planned">Planned</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </label>
+              <label>
+                Due Date *
+                <input
+                  type="date"
+                  value={milestoneForm.dueDate}
+                  onChange={updateMilestoneField('dueDate')}
+                  required
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  rows={3}
+                  value={milestoneForm.description}
+                  onChange={updateMilestoneField('description')}
+                  placeholder="Describe the milestone"
+                />
+              </label>
+              <div className="dashboard-modal-actions">
+                <button type="submit" className="dashboard-modal-primary">
+                  Create Milestone
+                </button>
+                <button
+                  type="button"
+                  className="dashboard-modal-secondary"
+                  onClick={closeMilestoneModal}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

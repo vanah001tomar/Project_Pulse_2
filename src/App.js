@@ -3,6 +3,7 @@ import './App.css';
 import Dashboard from './components/Dashboard/Dashboard';
 import Landing from './components/Landing/Landing';
 import LoginSignup from './components/LoginSignup/LoginSignup';
+import ProjectsOverview from './components/ProjectsOverview/ProjectsOverview';
 
 function App() {
   const sessionStorageKey = useMemo(() => 'pp_current_user', [])
@@ -25,6 +26,7 @@ function App() {
   const [showAuth, setShowAuth] = useState(
     () => window.location.hash === '#auth'
   )
+  const [selectedProjectId, setSelectedProjectId] = useState(null)
 
   useEffect(() => {
     const onPopState = (event) => {
@@ -51,6 +53,7 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem(sessionStorageKey)
     setCurrentUser(null)
+    setSelectedProjectId(null)
   }
 
   const handleThemeToggle = () => {
@@ -70,15 +73,24 @@ function App() {
       } app--${theme}`}
     >
       {currentUser ? (
-        <Dashboard
-          currentUser={currentUser}
-          onLogout={handleLogout}
-          theme={theme}
-          onThemeToggle={handleThemeToggle}
-        />
+        selectedProjectId ? (
+          <Dashboard
+            currentUser={currentUser}
+            onLogout={handleLogout}
+            theme={theme}
+            onThemeToggle={handleThemeToggle}
+            initialProjectId={selectedProjectId}
+            onBackToProjects={() => setSelectedProjectId(null)}
+          />
+        ) : (
+          <ProjectsOverview onSelectProject={setSelectedProjectId} />
+        )
       ) : showAuth ? (
         <LoginSignup
-          onAuthSuccess={setCurrentUser}
+          onAuthSuccess={(user) => {
+            setCurrentUser(user)
+            setSelectedProjectId(null)
+          }}
           onAuthCancel={() => setShowAuth(false)}
         />
       ) : (
