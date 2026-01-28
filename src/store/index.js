@@ -1,5 +1,7 @@
+// Core stores
 export { default as useAuthStore } from './useAuthStore'
 export { default as useThemeStore } from './useThemeStore'
-export { default as useProjectStore } from './useProjectStore'
-export { default as useDashboardStore } from './useDashboardStore'
+
+// Portfolio store - main data store for Theme/Initiative/Epic/Feature hierarchy
 export { default as usePortfolioStore } from './usePortfolioStore'
+export { STATUS } from './usePortfolioStore'

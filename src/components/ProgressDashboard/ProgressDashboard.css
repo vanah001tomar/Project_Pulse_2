@@ -9,74 +9,341 @@
   color: #0f172a;
 }
 
-/* Summary Cards Row */
-.progress-summary {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
 
-.progress-summary-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 20px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-
-.progress-summary-card h4 {
-  margin: 0 0 12px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.progress-summary-value {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.progress-summary-value span:first-child {
-  font-size: 36px;
-  font-weight: 700;
-}
-
-.progress-summary-value span:last-child {
-  font-size: 14px;
-  color: #64748b;
-}
-
-.progress-summary-card.themes span:first-child {
-  color: #6366f1;
-}
-
-.progress-summary-card.initiatives span:first-child {
-  color: #10b981;
-}
-
-.progress-summary-card.epics span:first-child {
-  color: #f59e0b;
-}
-
-.progress-summary-card.features span:first-child {
-  color: #8b5cf6;
-}
-
-/* Main Content Grid */
+/* Main Content Grid - Health & Delivery Insights */
 .progress-content {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 24px;
 }
 
-/* Progress by Entity Section */
-.progress-by-entity {
+.progress-content .delivery-insights-section {
   background: #ffffff;
   border-radius: 18px;
   padding: 24px;
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
+
+/* Charts Row */
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.chart-card {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-header {
+  margin-bottom: 20px;
+}
+
+.chart-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.chart-header .chart-subtitle {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.chart-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+
+.chart-empty .empty-icon {
+  font-size: 36px;
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+.chart-empty p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.chart-empty .empty-hint {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 6px;
+}
+
+/* Velocity Chart */
+.velocity-chart {
+  display: flex;
+  gap: 12px;
+  height: 180px;
+  margin-bottom: 20px;
+}
+
+.velocity-chart .chart-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #94a3b8;
+  text-align: right;
+  width: 24px;
+  padding: 4px 0;
+}
+
+.chart-bars-container {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  padding-bottom: 8px;
+}
+
+.velocity-bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.velocity-bar {
+  width: 100%;
+  max-width: 40px;
+  background: linear-gradient(180deg, #10b981, #059669);
+  border-radius: 6px 6px 0 0;
+  min-height: 4px;
+  position: relative;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.velocity-bar:hover {
+  transform: scaleY(1.02);
+  box-shadow: 0 -4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.velocity-bar .bar-value {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 600;
+  color: #10b981;
+}
+
+.velocity-bar-group .bar-label {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.velocity-bar-group.current .bar-label {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.velocity-bar-group.current .velocity-bar {
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+}
+
+.velocity-bar-group.current .bar-value {
+  color: #2563eb;
+}
+
+.velocity-summary {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.velocity-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.velocity-stat .stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.velocity-stat .stat-label {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Burndown Chart */
+.burndown-chart {
+  height: 200px;
+  margin-bottom: 16px;
+}
+
+.burndown-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.burndown-svg .grid-lines line {
+  stroke: #e2e8f0;
+}
+
+.burndown-svg .ideal-line {
+  opacity: 0.7;
+}
+
+.burndown-svg .current-point {
+  stroke: white;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.burndown-summary {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.burndown-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.burndown-stat .stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.burndown-stat .stat-label {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.burndown-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.burndown-status.ahead {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.burndown-status.behind {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.burndown-status .status-icon {
+  font-size: 14px;
+}
+
+.burndown-legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.legend-line {
+  width: 20px;
+  height: 2px;
+}
+
+.legend-line.dashed {
+  background: repeating-linear-gradient(
+    90deg,
+    #94a3b8 0px,
+    #94a3b8 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.legend-line.solid {
+  background: #10b981;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* Dark Mode - Charts */
+[data-theme="dark"] .chart-card {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .chart-header h3 {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .chart-empty p {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .chart-bars-container {
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .velocity-stat .stat-value,
+[data-theme="dark"] .burndown-stat .stat-value {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .burndown-svg .grid-lines line {
+  stroke: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .burndown-summary,
+[data-theme="dark"] .velocity-summary {
+  border-color: rgba(148, 163, 184, 0.1);
+}
+
+/* Responsive Charts */
+@media (max-width: 900px) {
+  .charts-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 .progress-section-header {
   display: flex;
@@ -90,82 +357,6 @@
 }
 
 /* Progress Bars */
-.progress-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.progress-bar-item {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.progress-bar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.progress-bar-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.progress-bar-color {
-  width: 4px;
-  height: 20px;
-  border-radius: 2px;
-}
-
-.progress-bar-name {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.progress-bar-type {
-  font-size: 11px;
-  color: #64748b;
-  text-transform: uppercase;
-}
-
-.progress-bar-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.progress-bar-percent {
-  font-weight: 700;
-  font-size: 14px;
-  color: #2563eb;
-}
-
-.progress-bar-track {
-  height: 10px;
-  background: rgba(148, 163, 184, 0.15);
-  border-radius: 5px;
-  overflow: hidden;
-  position: relative;
-}
-
-.progress-bar-fill {
-  height: 100%;
-  border-radius: 5px;
-  transition: width 0.5s ease;
-}
-
-.progress-bar-expected {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: #0f172a;
-  opacity: 0.3;
-}
-
 /* Health Indicators */
 .health-indicators {
   background: #ffffff;
@@ -340,17 +531,43 @@
 }
 
 .chart-bar.planned {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(99, 102, 241, 0.4);
 }
 
 .chart-bar.actual {
-  background: #2563eb;
+  background: #10b981;
+}
+
+.chart-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
+.chart-empty-message {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+  padding: 16px;
+  margin: 0;
 }
 
 .chart-bar-label {
   font-size: 10px;
   color: #64748b;
   text-align: center;
+}
+
+.chart-bar-group.current-month .chart-bar-label {
+  color: #2563eb;
+  font-weight: 700;
+}
+
+.chart-bar-group.current-month {
+  background: rgba(37, 99, 235, 0.05);
+  border-radius: 8px;
+  margin: -4px;
+  padding: 4px;
 }
 
 .chart-legend {
@@ -371,6 +588,349 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
+}
+
+/* Delivery Insights Section */
+.delivery-insights-section {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.delivery-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.delivery-metric {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.delivery-metric:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.delivery-metric.positive {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.02));
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.delivery-metric.positive .metric-value {
+  color: #059669;
+}
+
+.delivery-metric.warning {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(245, 158, 11, 0.02));
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.delivery-metric.warning .metric-value {
+  color: #d97706;
+}
+
+.delivery-metric.negative {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.02));
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.delivery-metric.negative .metric-value {
+  color: #dc2626;
+}
+
+.delivery-metric.neutral {
+  background: #f8fafc;
+}
+
+.delivery-metric.neutral .metric-value {
+  color: #64748b;
+}
+
+.metric-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1;
+}
+
+.metric-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 8px;
+}
+
+.metric-detail {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* Delivery Alerts */
+.delivery-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-top: 16px;
+}
+
+.delivery-alert.overdue {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(239, 68, 68, 0.02));
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.delivery-alert.info {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(99, 102, 241, 0.02));
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.alert-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.alert-content {
+  flex: 1;
+  font-size: 13px;
+  color: #334155;
+}
+
+.alert-content strong {
+  font-weight: 600;
+}
+
+.alert-features {
+  display: block;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* Upcoming Deadlines */
+.upcoming-deadlines {
+  margin-top: 24px;
+}
+
+.upcoming-deadlines h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  margin: 0 0 12px;
+}
+
+.upcoming-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.upcoming-month {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.upcoming-month.current {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.06), rgba(37, 99, 235, 0.02));
+  border-color: rgba(37, 99, 235, 0.25);
+}
+
+.month-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.month-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.upcoming-month.current .month-name {
+  color: #2563eb;
+}
+
+.month-count {
+  font-size: 11px;
+  color: #64748b;
+  background: rgba(148, 163, 184, 0.2);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.month-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.month-features li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+  padding: 4px 0;
+}
+
+.month-features li.more-features {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.feature-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.feature-status-dot.planned {
+  background: #94a3b8;
+}
+
+.feature-status-dot.in-progress {
+  background: #f59e0b;
+}
+
+.no-features {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+  font-style: italic;
+}
+
+/* All Done Message */
+.all-done-message {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.02));
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.done-icon {
+  font-size: 32px;
+}
+
+.all-done-message strong {
+  display: block;
+  font-size: 15px;
+  color: #059669;
+  margin-bottom: 4px;
+}
+
+.all-done-message p {
+  font-size: 13px;
+  color: #475569;
+  margin: 0;
+}
+
+/* Dark mode for Delivery Insights */
+[data-theme="dark"] .delivery-insights-section {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .delivery-metric {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(148, 163, 184, 0.1);
+}
+
+[data-theme="dark"] .delivery-metric.positive {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
+}
+
+[data-theme="dark"] .delivery-metric.warning {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.05));
+}
+
+[data-theme="dark"] .delivery-metric.negative {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+}
+
+[data-theme="dark"] .metric-value {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .delivery-metric.positive .metric-value {
+  color: #34d399;
+}
+
+[data-theme="dark"] .delivery-metric.warning .metric-value {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .delivery-metric.negative .metric-value {
+  color: #f87171;
+}
+
+[data-theme="dark"] .metric-label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .metric-detail {
+  color: #64748b;
+}
+
+[data-theme="dark"] .delivery-alert.overdue {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05));
+}
+
+[data-theme="dark"] .delivery-alert.info {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(99, 102, 241, 0.05));
+}
+
+[data-theme="dark"] .alert-content {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .alert-features {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .upcoming-deadlines h4 {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .upcoming-month {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(148, 163, 184, 0.1);
+}
+
+[data-theme="dark"] .upcoming-month.current {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(37, 99, 235, 0.05));
+}
+
+[data-theme="dark"] .month-name {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .month-features li {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .all-done-message {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
+}
+
+[data-theme="dark"] .all-done-message p {
+  color: #cbd5e1;
 }
 
 /* Burndown Section */
@@ -417,63 +977,9 @@
   fill: rgba(37, 99, 235, 0.1);
 }
 
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.stat-card {
-  padding: 16px;
-  border-radius: 12px;
-  background: #f8fafc;
-  text-align: center;
-}
-
-.stat-card h5 {
-  margin: 0 0 4px;
-  font-size: 11px;
-  color: #64748b;
-  text-transform: uppercase;
-}
-
-.stat-card p {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.stat-card.positive p {
-  color: #22c55e;
-}
-
-.stat-card.negative p {
-  color: #ef4444;
-}
-
-.stat-card.neutral p {
-  color: #64748b;
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
   .progress-content {
-    grid-template-columns: 1fr;
-  }
-  
-  .progress-summary {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .progress-summary {
-    grid-template-columns: 1fr;
-  }
-  
-  .stats-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -483,20 +989,12 @@
   color: #f1f5f9;
 }
 
-[data-theme="dark"] .progress-summary-card,
-[data-theme="dark"] .progress-by-entity,
 [data-theme="dark"] .health-indicators,
-[data-theme="dark"] .delivery-chart-section,
-[data-theme="dark"] .burndown-section {
+[data-theme="dark"] .delivery-insights-section {
   background: #1e293b;
   border-color: rgba(148, 163, 184, 0.15);
 }
 
-[data-theme="dark"] .health-row,
-[data-theme="dark"] .stat-card {
+[data-theme="dark"] .health-row {
   background: #0f172a;
-}
-
-[data-theme="dark"] .progress-bar-track {
-  background: rgba(148, 163, 184, 0.1);
 }

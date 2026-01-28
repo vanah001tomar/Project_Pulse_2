@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import usePortfolioStore from '../../store/usePortfolioStore'
 import { useAuthStore, useThemeStore } from '../../store'
@@ -11,6 +11,25 @@ const PortfolioView = () => {
   const location = useLocation()
   const { currentUser, logout } = useAuthStore()
   const { theme, toggleTheme } = useThemeStore()
+  const [showUserMenu, setShowUserMenu] = useState(false)
+  const userMenuRef = useRef(null)
+
+  const handleLogout = () => {
+    logout()
+    navigate('/')
+  }
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setShowUserMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
   const { 
     addTheme, updateTheme,
     addInitiative, updateInitiative,
@@ -112,15 +131,32 @@ const PortfolioView = () => {
           <button className="icon-button" onClick={toggleTheme}>
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
-          <button className="icon-button" onClick={() => navigate('/projects')}>
-            📋
-          </button>
-          <div className="user-chip" title={currentUser?.name}>
-            {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
+          <div className="user-menu-container" ref={userMenuRef}>
+            <button 
+              className="user-chip" 
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              title={currentUser?.name}
+            >
+              {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
+            </button>
+            {showUserMenu && (
+              <div className="user-dropdown">
+                <div className="user-dropdown-header">
+                  <div className="user-dropdown-avatar">
+                    {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                  <div className="user-dropdown-info">
+                    <span className="user-dropdown-name">{currentUser?.name || 'User'}</span>
+                    <span className="user-dropdown-email">{currentUser?.email || 'user@example.com'}</span>
+                  </div>
+                </div>
+                <div className="user-dropdown-divider"></div>
+                <button className="user-dropdown-signout" onClick={handleLogout}>
+                  Sign Out
+                </button>
+              </div>
+            )}
           </div>
-          <button className="icon-button" onClick={logout}>
-            🚪
-          </button>
         </div>
       </div>
 

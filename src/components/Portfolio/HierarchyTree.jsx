@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { DndContext, DragOverlay, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import usePortfolioStore from '../../store/usePortfolioStore'
@@ -12,6 +13,7 @@ const EntityRow = ({
   onEdit, 
   onDelete, 
   onAddChild,
+  onView,
   children 
 }) => {
   const [isExpanded, setIsExpanded] = useState(true)
@@ -107,6 +109,15 @@ const EntityRow = ({
         </div>
 
         <div className="entity-actions">
+          {entity.type === 'epic' && onView && (
+            <button 
+              className="entity-action-btn view"
+              onClick={(e) => { e.stopPropagation(); onView(entity) }}
+              title="View Epic Details & Dependencies"
+            >
+              👁
+            </button>
+          )}
           {childType && (
             <button 
               className="entity-action-btn"
@@ -143,6 +154,7 @@ const EntityRow = ({
 }
 
 const HierarchyTree = ({ onEdit, onAddChild }) => {
+  const navigate = useNavigate()
   const { 
     getHierarchyTree, 
     moveInitiative, 
@@ -156,6 +168,12 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
   
   const [activeId, setActiveId] = useState(null)
   const hierarchyData = getHierarchyTree()
+
+  const handleView = (entity) => {
+    if (entity.type === 'epic') {
+      navigate(`/portfolio/epic/${entity.id}`)
+    }
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -210,10 +228,6 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
   }
 
   const handleDelete = (type, id) => {
-    if (!window.confirm(`Are you sure you want to delete this ${type}? All children will also be deleted.`)) {
-      return
-    }
-
     switch (type) {
       case 'theme':
         deleteTheme(id)
@@ -251,6 +265,7 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
       onEdit={onEdit}
       onDelete={handleDelete}
       onAddChild={onAddChild}
+      onView={handleView}
     >
       {epic.children?.map(renderFeature)}
     </EntityRow>

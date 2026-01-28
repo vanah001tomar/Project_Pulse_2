@@ -132,6 +132,7 @@ const defaultFeatures = [
     status: STATUS.DONE,
     startDate: '2026-01-15',
     targetDate: '2026-02-01',
+    completedDate: '2026-01-28', // Completed on time
     owner: 'Dev Team A',
     businessValue: 7,
     timeCriticality: 8,
@@ -230,6 +231,50 @@ const STATUS_WEIGHTS = {
   [STATUS.DONE]: 1,
 }
 
+// Default notes (attached to epics)
+const defaultNotes = [
+  {
+    id: 301,
+    epicId: 1,
+    title: 'Kickoff recap',
+    detail: 'Stakeholders aligned on scope, metrics, and launch readiness.',
+    category: 'Announcement',
+    createdAt: 'Jan 15, 2026',
+  },
+  {
+    id: 302,
+    epicId: 1,
+    title: 'Risk log updated',
+    detail: 'Dependency on vendor API moved to tracking with weekly check-ins.',
+    category: 'Note',
+    createdAt: 'Jan 18, 2026',
+  },
+]
+
+// Default suggestions (attached to epics)
+const defaultSuggestions = [
+  {
+    id: 401,
+    epicId: 1,
+    title: 'Add keyboard shortcuts',
+    detail: 'Power users would benefit from keyboard navigation for common actions.',
+    category: 'Enhancement',
+    likeCount: 5,
+    liked: false,
+    createdAt: 'Jan 20, 2026',
+  },
+  {
+    id: 402,
+    epicId: 1,
+    title: 'Dark mode support',
+    detail: 'Many users prefer dark mode for reduced eye strain.',
+    category: 'Feature',
+    likeCount: 12,
+    liked: true,
+    createdAt: 'Jan 22, 2026',
+  },
+]
+
 const usePortfolioStore = create(
   persist(
     (set, get) => ({
@@ -239,6 +284,8 @@ const usePortfolioStore = create(
       epics: defaultEpics,
       features: defaultFeatures,
       activity: [],
+      notes: defaultNotes,
+      suggestions: defaultSuggestions,
 
       // ============ THEME ACTIONS ============
       addTheme: (theme) => set((state) => {
@@ -440,6 +487,13 @@ const usePortfolioStore = create(
               updates.riskReduction !== undefined || updates.effort !== undefined) {
             updated.wsjfScore = calculateWSJF(updated)
           }
+          // Track completion date when marked Done
+          if (updates.status === 'Done' && f.status !== 'Done') {
+            updated.completedDate = new Date().toISOString().split('T')[0]
+          } else if (updates.status && updates.status !== 'Done' && f.status === 'Done') {
+            // Clear completedDate if moving away from Done
+            updated.completedDate = null
+          }
           return updated
         }),
       })),
@@ -471,10 +525,20 @@ const usePortfolioStore = create(
 
       setFeatureStatus: (id, status) => set((state) => {
         const feature = state.features.find((f) => f.id === id)
+        const today = new Date().toISOString().split('T')[0]
         return {
-          features: state.features.map((f) =>
-            f.id === id ? { ...f, status, updatedAt: new Date().toISOString().split('T')[0] } : f
-          ),
+          features: state.features.map((f) => {
+            if (f.id !== id) return f
+            const updated = { ...f, status, updatedAt: today }
+            // Track completion date when marked Done
+            if (status === 'Done' && f.status !== 'Done') {
+              updated.completedDate = today
+            } else if (status !== 'Done' && f.status === 'Done') {
+              // Clear completedDate if moving away from Done
+              updated.completedDate = null
+            }
+            return updated
+          }),
           activity: [{
             id: Date.now(),
             text: `Feature "${feature?.name}" marked ${status}.`,
@@ -510,6 +574,95 @@ const usePortfolioStore = create(
         ),
       })),
 
+      // ============ NOTE ACTIONS ============
+      addNote: (note) => set((state) => {
+        const newNote = {
+          id: Date.now(),
+          createdAt: 'Just now',
+          ...note,
+        }
+        return {
+          notes: [newNote, ...state.notes],
+          activity: [{
+            id: Date.now() + 1,
+            text: `New ${note.category?.toLowerCase() || 'note'} posted: "${note.title}".`,
+            date: 'Just now',
+            entityType: 'note',
+            entityId: newNote.id,
+            epicId: note.epicId,
+          }, ...state.activity].slice(0, 20),
+        }
+      }),
+
+      updateNote: (id, updates) => set((state) => ({
+        notes: state.notes.map((n) =>
+          n.id === id ? { ...n, ...updates } : n
+        ),
+      })),
+
+      deleteNote: (id) => set((state) => {
+        const note = state.notes.find((n) => n.id === id)
+        return {
+          notes: state.notes.filter((n) => n.id !== id),
+          activity: [{
+            id: Date.now(),
+            text: `Note "${note?.title}" was deleted.`,
+            date: 'Just now',
+            entityType: 'note',
+          }, ...state.activity].slice(0, 20),
+        }
+      }),
+
+      // ============ SUGGESTION ACTIONS ============
+      addSuggestion: (suggestion) => set((state) => {
+        const newSuggestion = {
+          id: Date.now(),
+          likeCount: 0,
+          liked: false,
+          createdAt: 'Just now',
+          ...suggestion,
+        }
+        return {
+          suggestions: [newSuggestion, ...state.suggestions],
+          activity: [{
+            id: Date.now() + 1,
+            text: `New suggestion submitted: "${suggestion.title}".`,
+            date: 'Just now',
+            entityType: 'suggestion',
+            entityId: newSuggestion.id,
+            epicId: suggestion.epicId,
+          }, ...state.activity].slice(0, 20),
+        }
+      }),
+
+      updateSuggestion: (id, updates) => set((state) => ({
+        suggestions: state.suggestions.map((s) =>
+          s.id === id ? { ...s, ...updates } : s
+        ),
+      })),
+
+      deleteSuggestion: (id) => set((state) => {
+        const suggestion = state.suggestions.find((s) => s.id === id)
+        return {
+          suggestions: state.suggestions.filter((s) => s.id !== id),
+          activity: [{
+            id: Date.now(),
+            text: `Suggestion "${suggestion?.title}" was deleted.`,
+            date: 'Just now',
+            entityType: 'suggestion',
+          }, ...state.activity].slice(0, 20),
+        }
+      }),
+
+      toggleSuggestionLike: (id) => set((state) => ({
+        suggestions: state.suggestions.map((s) => {
+          if (s.id !== id) return s
+          const nextLiked = !s.liked
+          const nextCount = Math.max(0, s.likeCount + (nextLiked ? 1 : -1))
+          return { ...s, liked: nextLiked, likeCount: nextCount }
+        }),
+      })),
+
       // ============ COMPUTED VALUES ============
       
       // Get all initiatives for a theme
@@ -535,6 +688,31 @@ const usePortfolioStore = create(
       // Get epic by ID
       getEpicById: (id) => {
         return get().epics.find((e) => e.id === id)
+      },
+
+      // Get initiative by ID
+      getInitiativeById: (id) => {
+        return get().initiatives.find((i) => i.id === id)
+      },
+
+      // Get theme by ID
+      getThemeById: (id) => {
+        return get().themes.find((t) => t.id === id)
+      },
+
+      // Get notes for an epic
+      getNotesByEpic: (epicId) => {
+        return get().notes.filter((n) => n.epicId === epicId)
+      },
+
+      // Get suggestions for an epic
+      getSuggestionsByEpic: (epicId) => {
+        return get().suggestions.filter((s) => s.epicId === epicId)
+      },
+
+      // Get activity for an epic
+      getActivityByEpic: (epicId) => {
+        return get().activity.filter((a) => a.epicId === epicId)
       },
 
       // Calculate feature progress (based on status)
@@ -719,6 +897,20 @@ const usePortfolioStore = create(
     }),
     {
       name: 'pp_portfolio',
+      version: 2, // Bump version to trigger migration
+      migrate: (persistedState, version) => {
+        if (version < 2) {
+          // Migrate: Add completedDate to Done features
+          const today = new Date().toISOString().split('T')[0]
+          persistedState.features = persistedState.features.map(f => {
+            if (f.status === 'Done' && !f.completedDate) {
+              return { ...f, completedDate: f.updatedAt || today }
+            }
+            return f
+          })
+        }
+        return persistedState
+      },
     }
   )
 )

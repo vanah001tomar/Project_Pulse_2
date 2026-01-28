@@ -1,34 +1,40 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuthStore, useThemeStore, useProjectStore, useDashboardStore } from '../../store'
+import { useAuthStore, useThemeStore } from '../../store'
+import usePortfolioStore, { STATUS } from '../../store/usePortfolioStore'
+import DependencyList from '../Dependencies/DependencyList'
 import './Dashboard.css'
 
-function Dashboard({ initialProjectId, onBackToProjects }) {
+function Dashboard({ epicId, onBack }) {
   const navigate = useNavigate()
   
   // Zustand stores
   const { currentUser, logout } = useAuthStore()
   const { theme, toggleTheme } = useThemeStore()
-  const { projects, getProjectById } = useProjectStore()
-  const {
-    milestones,
-    deliverables,
-    activity,
-    notes,
-    suggestions,
-    addMilestone,
-    updateMilestone,
-    deleteMilestone,
-    addDeliverable,
-    updateDeliverable,
-    deleteDeliverable,
-    toggleDeliverable,
-    addNote,
-    addSuggestion,
-    toggleSuggestionLike,
-    getMilestoneProgress,
-    getOverallProgress,
-  } = useDashboardStore()
+  
+  // Subscribe to actual state arrays for proper reactivity
+  const epics = usePortfolioStore((state) => state.epics)
+  const features = usePortfolioStore((state) => state.features)
+  const notes = usePortfolioStore((state) => state.notes)
+  const suggestions = usePortfolioStore((state) => state.suggestions)
+  const initiatives = usePortfolioStore((state) => state.initiatives)
+  const activity = usePortfolioStore((state) => state.activity)
+  
+  // Get actions from store
+  const addFeature = usePortfolioStore((state) => state.addFeature)
+  const updateFeature = usePortfolioStore((state) => state.updateFeature)
+  const deleteFeature = usePortfolioStore((state) => state.deleteFeature)
+  const addNote = usePortfolioStore((state) => state.addNote)
+  const addSuggestion = usePortfolioStore((state) => state.addSuggestion)
+  const toggleSuggestionLike = usePortfolioStore((state) => state.toggleSuggestionLike)
+  const getEpicProgress = usePortfolioStore((state) => state.getEpicProgress)
+
+  // Derive data from subscribed state - these will now properly react to changes
+  const activeEpic = useMemo(() => epics.find(e => e.id === epicId) || epics[0], [epicId, epics])
+  const epicFeatures = useMemo(() => activeEpic ? features.filter(f => f.epicId === activeEpic.id) : [], [activeEpic, features])
+  const epicNotes = useMemo(() => activeEpic ? notes.filter(n => n.epicId === activeEpic.id) : [], [activeEpic, notes])
+  const epicSuggestions = useMemo(() => activeEpic ? suggestions.filter(s => s.epicId === activeEpic.id) : [], [activeEpic, suggestions])
+  const parentInitiative = useMemo(() => activeEpic ? initiatives.find(i => i.id === activeEpic.initiativeId) : null, [activeEpic, initiatives])
 
   // Local UI state
   const [suggestionForm, setSuggestionForm] = useState({
@@ -41,110 +47,80 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
     detail: '',
     category: 'Note',
   })
-  const [milestoneFilter, setMilestoneFilter] = useState('all')
-  const [milestoneSort, setMilestoneSort] = useState('dueDate')
-  const [openMilestoneGroups, setOpenMilestoneGroups] = useState(() =>
-    new Set(milestones.map((milestone) => milestone.id))
-  )
-  const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false)
-  const [isDeliverableModalOpen, setIsDeliverableModalOpen] = useState(false)
-  const [editingMilestoneId, setEditingMilestoneId] = useState(null)
-  const [editingDeliverableId, setEditingDeliverableId] = useState(null)
-  const [milestoneForm, setMilestoneForm] = useState({
-    title: '',
+  const [featureFilter, setFeatureFilter] = useState('all')
+  const [featureSort, setFeatureSort] = useState('wsjf')
+  const [isFeatureModalOpen, setIsFeatureModalOpen] = useState(false)
+  const [editingFeatureId, setEditingFeatureId] = useState(null)
+  const [featureForm, setFeatureForm] = useState({
+    name: '',
     description: '',
-    status: 'In Progress',
-    dueDate: '',
+    status: 'Planned',
+    targetDate: '',
+    owner: '',
+    businessValue: 5,
+    timeCriticality: 5,
+    riskReduction: 5,
+    effort: 3,
   })
-  const [deliverableForm, setDeliverableForm] = useState({
-    title: '',
-    milestoneId: '',
-    dueDate: '',
-    notes: '',
-    status: 'not-started',
-  })
+  const [showUserMenu, setShowUserMenu] = useState(false)
+  const userMenuRef = useRef(null)
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setShowUserMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   // Derived values
-  const activeProject = getProjectById(initialProjectId) || projects[0]
-  const progressPercent = getOverallProgress()
+  const progressPercent = activeEpic ? getEpicProgress(activeEpic.id) : 0
 
-  const derivedMilestones = useMemo(
-    () => {
-      const deriveMilestoneStatus = (milestoneId, fallbackStatus) => {
-        const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
-        if (!scoped.length) return fallbackStatus
-        const doneCount = scoped.filter((item) => item.status === 'done').length
-        if (doneCount === scoped.length) return 'Completed'
-        const hasStarted = scoped.some((item) => item.status !== 'not-started')
-        return hasStarted ? 'In Progress' : 'Planned'
-      }
-
-      return milestones.map((milestone) => ({
-        ...milestone,
-        status: deriveMilestoneStatus(milestone.id, milestone.status),
-      }))
-    },
-    [milestones, deliverables]
-  )
-
-  const overdueMilestones = derivedMilestones.filter((milestone) => {
-    if (milestone.status === 'Completed') return false
-    const due = new Date(milestone.dueDate)
+  const overdueFeatures = epicFeatures.filter((feature) => {
+    if (feature.status === STATUS.DONE) return false
+    const due = new Date(feature.targetDate)
     return Number.isFinite(due.getTime()) && due < new Date()
   }).length
 
   const healthStatus = useMemo(() => {
-    if (overdueMilestones > 0) return 'Delayed'
+    if (overdueFeatures > 0) return 'Delayed'
     if (progressPercent >= 80) return 'On Track'
     return 'At Risk'
-  }, [progressPercent, overdueMilestones])
+  }, [progressPercent, overdueFeatures])
 
   const healthStatusClass = healthStatus.replace(/\s+/g, '-').toLowerCase()
 
-  const milestoneTotal = derivedMilestones.length
-  const milestoneCompleted = derivedMilestones.filter(
-    (milestone) => milestone.status === 'Completed'
+  const featureTotal = epicFeatures.length
+  const featureCompleted = epicFeatures.filter(
+    (feature) => feature.status === STATUS.DONE
   ).length
-  const deliverableTotal = deliverables.length
-  const deliverableCompleted = deliverables.filter(
-    (item) => item.status === 'done'
+  const featureInProgress = epicFeatures.filter(
+    (feature) => feature.status === STATUS.IN_PROGRESS
   ).length
 
-  const milestoneGroups = useMemo(() => {
-    return derivedMilestones.map((milestone) => ({
-      ...milestone,
-      deliverables: deliverables.filter(
-        (item) => item.milestoneId === milestone.id
-      ),
-    }))
-  }, [derivedMilestones, deliverables])
-
-  const filteredMilestones = milestoneGroups
-    .filter((milestone) => {
-      if (milestoneFilter === 'all') return true
-      if (milestoneFilter === 'in-progress') {
-        return milestone.status === 'In Progress'
-      }
-      if (milestoneFilter === 'completed') {
-        return milestone.status === 'Completed'
-      }
-      return true
-    })
-    .sort((a, b) => {
-      if (milestoneSort === 'dueDate') {
-        return new Date(a.dueDate) - new Date(b.dueDate)
-      }
-      return a.title.localeCompare(b.title)
-    })
+  const filteredFeatures = useMemo(() => {
+    return epicFeatures
+      .filter((feature) => {
+        if (featureFilter === 'all') return true
+        if (featureFilter === 'in-progress') return feature.status === STATUS.IN_PROGRESS
+        if (featureFilter === 'done') return feature.status === STATUS.DONE
+        if (featureFilter === 'planned') return feature.status === STATUS.PLANNED
+        return true
+      })
+      .sort((a, b) => {
+        if (featureSort === 'wsjf') return (b.wsjfScore || 0) - (a.wsjfScore || 0)
+        if (featureSort === 'targetDate') return new Date(a.targetDate) - new Date(b.targetDate)
+        return a.name.localeCompare(b.name)
+      })
+  }, [epicFeatures, featureFilter, featureSort])
 
   // Handlers
   const handleLogout = () => {
     logout()
     navigate('/')
-  }
-
-  const handleToggleDeliverable = (id, isChecked) => {
-    toggleDeliverable(id)
   }
 
   const handleSuggestionChange = (field) => (event) => {
@@ -162,6 +138,7 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
     if (!title || !detail) return
 
     addSuggestion({
+      epicId: activeEpic?.id,
       title,
       detail,
       category: suggestionForm.category || 'Other',
@@ -184,6 +161,7 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
     if (!title || !detail) return
 
     addNote({
+      epicId: activeEpic?.id,
       title,
       detail,
       category: noteForm.category,
@@ -191,167 +169,117 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
     setNoteForm({ title: '', detail: '', category: 'Note' })
   }
 
-  const toggleMilestoneGroup = (id) => {
-    setOpenMilestoneGroups((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
+  const updateFeatureField = (field) => (event) => {
+    const value = ['businessValue', 'timeCriticality', 'riskReduction', 'effort'].includes(field)
+      ? parseInt(event.target.value) || 1
+      : event.target.value
+    setFeatureForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  const updateMilestoneField = (field) => (event) => {
-    setMilestoneForm((prev) => ({ ...prev, [field]: event.target.value }))
-  }
-
-  const updateDeliverableField = (field) => (event) => {
-    setDeliverableForm((prev) => ({ ...prev, [field]: event.target.value }))
-  }
-
-  const openMilestoneModal = (milestone = null) => {
-    if (milestone) {
-      setEditingMilestoneId(milestone.id)
-      setMilestoneForm({
-        title: milestone.title || '',
-        description: milestone.description || '',
-        status: milestone.status || 'In Progress',
-        dueDate: milestone.dueDate || '',
+  const openFeatureModal = (feature = null) => {
+    if (feature) {
+      setEditingFeatureId(feature.id)
+      setFeatureForm({
+        name: feature.name || '',
+        description: feature.description || '',
+        status: feature.status || STATUS.PLANNED,
+        targetDate: feature.targetDate || '',
+        owner: feature.owner || '',
+        businessValue: feature.businessValue || 5,
+        timeCriticality: feature.timeCriticality || 5,
+        riskReduction: feature.riskReduction || 5,
+        effort: feature.effort || 3,
       })
     } else {
-      setEditingMilestoneId(null)
-      setMilestoneForm({
-        title: '',
+      setEditingFeatureId(null)
+      setFeatureForm({
+        name: '',
         description: '',
-        status: 'In Progress',
-        dueDate: '',
+        status: STATUS.PLANNED,
+        targetDate: '',
+        owner: '',
+        businessValue: 5,
+        timeCriticality: 5,
+        riskReduction: 5,
+        effort: 3,
       })
     }
-    setIsMilestoneModalOpen(true)
+    setIsFeatureModalOpen(true)
   }
 
-  const closeMilestoneModal = () => {
-    setIsMilestoneModalOpen(false)
-    setEditingMilestoneId(null)
-    setMilestoneForm({
-      title: '',
+  const closeFeatureModal = () => {
+    setIsFeatureModalOpen(false)
+    setEditingFeatureId(null)
+    setFeatureForm({
+      name: '',
       description: '',
-      status: 'In Progress',
-      dueDate: '',
+      status: STATUS.PLANNED,
+      targetDate: '',
+      owner: '',
+      businessValue: 5,
+      timeCriticality: 5,
+      riskReduction: 5,
+      effort: 3,
     })
   }
 
-  const openDeliverableModal = (milestoneId, deliverable = null) => {
-    const fallbackMilestone = derivedMilestones[0]?.id || ''
-    if (deliverable) {
-      setEditingDeliverableId(deliverable.id)
-      setDeliverableForm({
-        title: deliverable.title || '',
-        milestoneId: String(deliverable.milestoneId || milestoneId || fallbackMilestone),
-        dueDate: deliverable.dueDate || '',
-        notes: deliverable.notes || '',
-        status: deliverable.status || 'not-started',
-      })
-    } else {
-      setEditingDeliverableId(null)
-      setDeliverableForm({
-        title: '',
-        milestoneId: typeof milestoneId !== 'undefined' ? String(milestoneId) : String(fallbackMilestone),
-        dueDate: '',
-        notes: '',
-        status: 'not-started',
-      })
-    }
-    setIsDeliverableModalOpen(true)
+  const handleDeleteFeature = (id) => {
+    deleteFeature(id)
   }
 
-  const closeDeliverableModal = () => {
-    setIsDeliverableModalOpen(false)
-    setEditingDeliverableId(null)
-    setDeliverableForm({
-      title: '',
-      milestoneId: '',
-      dueDate: '',
-      notes: '',
-      status: 'not-started',
-    })
-  }
-
-  const handleDeleteMilestone = (id) => {
-    if (window.confirm('Are you sure you want to delete this milestone? All associated deliverables will also be deleted.')) {
-      deleteMilestone(id)
-    }
-  }
-
-  const handleDeleteDeliverable = (id) => {
-    if (window.confirm('Are you sure you want to delete this deliverable?')) {
-      deleteDeliverable(id)
-    }
-  }
-
-  const handleSaveMilestone = (event) => {
+  const handleSaveFeature = (event) => {
     event.preventDefault()
-    const title = milestoneForm.title.trim()
-    if (!title) return
+    const name = featureForm.name.trim()
+    if (!name) return
 
     const data = {
-      title,
-      description: milestoneForm.description.trim() || 'No description added yet.',
-      dueDate: milestoneForm.dueDate || 'TBD',
-      status: milestoneForm.status,
+      epicId: activeEpic?.id,
+      name,
+      description: featureForm.description.trim() || '',
+      status: featureForm.status,
+      targetDate: featureForm.targetDate || '',
+      owner: featureForm.owner || '',
+      businessValue: featureForm.businessValue,
+      timeCriticality: featureForm.timeCriticality,
+      riskReduction: featureForm.riskReduction,
+      effort: featureForm.effort,
     }
 
-    if (editingMilestoneId) {
-      updateMilestone(editingMilestoneId, data)
+    if (editingFeatureId) {
+      updateFeature(editingFeatureId, data)
     } else {
-      addMilestone(data)
+      addFeature(data)
     }
-    closeMilestoneModal()
+    closeFeatureModal()
   }
 
-  const handleSaveDeliverable = (event) => {
-    event.preventDefault()
-    const title = deliverableForm.title.trim()
-    if (!title || !deliverableForm.milestoneId) return
-
-    const data = {
-      milestoneId: Number(deliverableForm.milestoneId),
-      title,
-      status: deliverableForm.status,
-      dueDate: deliverableForm.dueDate || 'TBD',
-      notes: deliverableForm.notes.trim(),
-    }
-
-    if (editingDeliverableId) {
-      updateDeliverable(editingDeliverableId, data)
-    } else {
-      addDeliverable(data)
-      setOpenMilestoneGroups((prev) =>
-        new Set(prev).add(Number(deliverableForm.milestoneId))
-      )
-    }
-    closeDeliverableModal()
+  const getFeatureProgress = (feature) => {
+    if (feature.status === STATUS.DONE) return 100
+    if (feature.status === STATUS.IN_PROGRESS) return 50
+    return 0
   }
 
   return (
     <div className="dashboard-page">
       <header className="dashboard-topbar">
         <div className="topbar-left">
-          {onBackToProjects ? (
-            <button className="icon-button" onClick={onBackToProjects}>
+          {onBack ? (
+            <button className="icon-button" onClick={onBack}>
               ←
             </button>
-          ) : null}
+          ) : (
+            <button className="icon-button" onClick={() => navigate('/portfolio')}>
+              ←
+            </button>
+          )}
           <div>
-            <h1>{activeProject?.name || 'Project Pulse'}</h1>
-            <p>Project Visibility Dashboard</p>
+            <h1>{activeEpic?.name || 'Epic Dashboard'}</h1>
+            <p>{parentInitiative?.name || 'Epic Detail View'}</p>
           </div>
         </div>
         <div className="topbar-search">
           <span className="search-icon">🔍</span>
-          <input type="text" placeholder="Search milestones, deliverables..." />
+          <input type="text" placeholder="Search features..." />
         </div>
         <div className="topbar-actions">
           <span className={`health-pill health-${healthStatusClass}`}>
@@ -360,18 +288,41 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
           <button className="icon-button" onClick={toggleTheme}>
             {theme === 'light' ? '🌙' : '☀️'}
           </button>
-          <button className="icon-button" onClick={handleLogout}>
-            ⎋
-          </button>
-          <div className="user-chip">
-            {currentUser?.name ? currentUser.name.charAt(0) : 'U'}
+          <div className="user-menu-container" ref={userMenuRef}>
+            <button 
+              className="user-chip" 
+              onClick={() => setShowUserMenu(!showUserMenu)}
+              title={currentUser?.name}
+            >
+              {currentUser?.name ? currentUser.name.charAt(0) : 'U'}
+            </button>
+            {showUserMenu && (
+              <div className="user-dropdown">
+                <div className="user-dropdown-header">
+                  <div className="user-dropdown-avatar">
+                    {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                  <div className="user-dropdown-info">
+                    <span className="user-dropdown-name">{currentUser?.name || 'User'}</span>
+                    <span className="user-dropdown-email">{currentUser?.email || 'user@example.com'}</span>
+                  </div>
+                </div>
+                <div className="user-dropdown-divider"></div>
+                <button className="user-dropdown-signout" onClick={handleLogout}>
+                  Sign Out
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
       <section className="overview-card">
         <div className="overview-title">
-          <h2>Project Overview</h2>
+          <h2>Epic Overview</h2>
+          {activeEpic?.wsjfScore && (
+            <span className="wsjf-badge">WSJF: {activeEpic.wsjfScore.toFixed(1)}</span>
+          )}
         </div>
         <div className="overview-content">
           <div className="progress-ring">
@@ -385,26 +336,24 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
           </div>
           <div className="overview-metrics">
             <div className="metric-card">
-              <span>Milestones</span>
+              <span>Features</span>
               <p>
-                {milestoneCompleted}/{milestoneTotal}
+                {featureCompleted}/{featureTotal}
               </p>
             </div>
             <div className="metric-card">
-              <span>Deliverables</span>
-              <p>
-                {deliverableCompleted}/{deliverableTotal}
-              </p>
+              <span>In Progress</span>
+              <p>{featureInProgress}</p>
             </div>
           </div>
           <div className="overview-description">
             <p>
-              {activeProject?.description ||
-                'Complete redesign of our mobile application with improved UX and performance.'}
+              {activeEpic?.description || 'No description available.'}
             </p>
-            <button type="button" className="link-button">
-              View notes and announcements →
-            </button>
+            <div className="overview-meta">
+              <span>Owner: {activeEpic?.owner || 'Unassigned'}</span>
+              <span>Target: {activeEpic?.targetDate || 'TBD'}</span>
+            </div>
           </div>
         </div>
       </section>
@@ -412,172 +361,107 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
       <section className="milestones-section">
         <div className="section-header-row">
           <div>
-            <h2>Milestones</h2>
-            <p>Track project milestones and their status</p>
+            <h2>Features</h2>
+            <p>Track features and their completion status</p>
           </div>
-          <button className="primary-button" onClick={() => openMilestoneModal()}>
-            + New Milestone
+          <button className="primary-button" onClick={() => openFeatureModal()}>
+            + New Feature
           </button>
         </div>
         <div className="milestone-controls">
           <div className="filter-pill-group">
             <button
-              className={`filter-pill ${milestoneFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setMilestoneFilter('all')}
+              className={`filter-pill ${featureFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setFeatureFilter('all')}
             >
               All
             </button>
             <button
-              className={`filter-pill ${milestoneFilter === 'in-progress' ? 'active' : ''}`}
-              onClick={() => setMilestoneFilter('in-progress')}
+              className={`filter-pill ${featureFilter === 'planned' ? 'active' : ''}`}
+              onClick={() => setFeatureFilter('planned')}
+            >
+              Planned
+            </button>
+            <button
+              className={`filter-pill ${featureFilter === 'in-progress' ? 'active' : ''}`}
+              onClick={() => setFeatureFilter('in-progress')}
             >
               In Progress
             </button>
             <button
-              className={`filter-pill ${milestoneFilter === 'completed' ? 'active' : ''}`}
-              onClick={() => setMilestoneFilter('completed')}
+              className={`filter-pill ${featureFilter === 'done' ? 'active' : ''}`}
+              onClick={() => setFeatureFilter('done')}
             >
-              Completed
+              Done
             </button>
           </div>
           <div className="milestone-sort">
             <span>Sort:</span>
             <select
-              value={milestoneSort}
-              onChange={(event) => setMilestoneSort(event.target.value)}
+              value={featureSort}
+              onChange={(event) => setFeatureSort(event.target.value)}
             >
-              <option value="dueDate">Due Date</option>
-              <option value="title">Title</option>
+              <option value="wsjf">Priority (WSJF)</option>
+              <option value="targetDate">Target Date</option>
+              <option value="name">Name</option>
             </select>
           </div>
         </div>
         <div className="milestone-cards">
-          {filteredMilestones.map((milestone) => (
-            <div key={milestone.id} className="milestone-card">
-              <div className="milestone-card-top">
-                <div>
-                  <h3>{milestone.title}</h3>
-                  <p>
-                    Due: {milestone.dueDate} · {getMilestoneProgress(milestone.id)}%
-                    complete
-                  </p>
+          {filteredFeatures.length === 0 ? (
+            <p className="empty-state">No features yet. Create your first feature to get started.</p>
+          ) : (
+            filteredFeatures.map((feature) => (
+              <div key={feature.id} className="milestone-card">
+                <div className="milestone-card-top">
+                  <div>
+                    <h3>{feature.name}</h3>
+                    <p>
+                      {feature.targetDate ? `Due: ${feature.targetDate}` : 'No due date'} · {getFeatureProgress(feature)}% complete
+                      {feature.wsjfScore && ` · WSJF: ${feature.wsjfScore.toFixed(1)}`}
+                    </p>
+                  </div>
+                  <div className="milestone-card-actions">
+                    <span
+                      className={`status-chip status-${feature.status
+                        .replace(/\s+/g, '-')
+                        .toLowerCase()}`}
+                    >
+                      {feature.status}
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-button-small"
+                      onClick={() => openFeatureModal(feature)}
+                      title="Edit feature"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button-small danger"
+                      onClick={() => handleDeleteFeature(feature.id)}
+                      title="Delete feature"
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
-                <div className="milestone-card-actions">
-                  <span
-                    className={`status-chip status-${milestone.status
-                      .replace(/\s+/g, '-')
-                      .toLowerCase()}`}
-                  >
-                    {milestone.status}
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-button-small"
-                    onClick={() => openMilestoneModal(milestone)}
-                    title="Edit milestone"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button-small danger"
-                    onClick={() => handleDeleteMilestone(milestone.id)}
-                    title="Delete milestone"
-                  >
-                    🗑️
-                  </button>
+                <div className="milestone-progress-bar">
+                  <span style={{ width: `${getFeatureProgress(feature)}%` }} />
                 </div>
+                <p className="milestone-description">{feature.description || 'No description'}</p>
+                {feature.owner && (
+                  <p className="milestone-owner">Owner: {feature.owner}</p>
+                )}
               </div>
-              <div className="milestone-progress-bar">
-                <span
-                  style={{ width: `${getMilestoneProgress(milestone.id)}%` }}
-                />
-              </div>
-              <p className="milestone-description">{milestone.description}</p>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
-      <section className="deliverables-section">
-        <div className="section-header-row">
-          <div>
-            <h2>Deliverables</h2>
-            <p>Manage deliverables and track completion progress</p>
-          </div>
-          <button className="primary-button" onClick={() => openDeliverableModal()}>
-            + New Deliverable
-          </button>
-        </div>
-        <div className="deliverable-groups">
-          {milestoneGroups.map((milestone) => (
-            <div key={milestone.id} className="deliverable-group">
-              <button
-                type="button"
-                className="deliverable-group-header"
-                onClick={() => toggleMilestoneGroup(milestone.id)}
-              >
-                <div>
-                  <h3>{milestone.title}</h3>
-                  <div className="deliverable-group-progress">
-                    <span style={{ width: `${getMilestoneProgress(milestone.id)}%` }} />
-                  </div>
-                </div>
-                <span className="chevron">
-                  {openMilestoneGroups.has(milestone.id) ? '▾' : '▸'}
-                </span>
-              </button>
-              {openMilestoneGroups.has(milestone.id) ? (
-                <div className="deliverable-items">
-                  <button
-                    type="button"
-                    className="inline-link"
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      openDeliverableModal(milestone.id)
-                    }}
-                  >
-                    + Add deliverable to {milestone.title}
-                  </button>
-                  {milestone.deliverables.map((item) => (
-                    <div key={item.id} className="deliverable-item-row">
-                      <label className="deliverable-item">
-                        <input
-                          type="checkbox"
-                          checked={item.status === 'done'}
-                          onChange={(event) =>
-                            handleToggleDeliverable(item.id, event.target.checked)
-                          }
-                        />
-                        <span className={item.status === 'done' ? 'done' : ''}>
-                          {item.title}
-                        </span>
-                      </label>
-                      <div className="deliverable-item-actions">
-                        <button
-                          type="button"
-                          className="icon-button-tiny"
-                          onClick={() => openDeliverableModal(milestone.id, item)}
-                          title="Edit deliverable"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button-tiny danger"
-                          onClick={() => handleDeleteDeliverable(item.id)}
-                          title="Delete deliverable"
-                        >
-                          🗑️
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </div>
+      <section className="dependencies-section-wrapper">
+        <DependencyList epicId={activeEpic?.id} />
       </section>
 
       <section className="suggestions-section">
@@ -590,7 +474,7 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
         <div className="suggestions-grid">
           <div className="suggestion-form-card">
             <h3>Share Your Idea</h3>
-            <p>Help us improve the project</p>
+            <p>Help us improve this epic</p>
             <form className="suggestion-form" onSubmit={handleSuggestionSubmit}>
               <label>
                 Title *
@@ -628,8 +512,8 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
           <div className="suggestions-list-card">
             <div className="suggestions-header">
               <div>
-                <h3>{suggestions.length} Suggestions</h3>
-                <span>{Math.min(suggestions.length, 2)} popular</span>
+                <h3>{epicSuggestions.length} Suggestions</h3>
+                <span>{epicSuggestions.filter(s => s.likeCount >= 5).length} popular</span>
               </div>
               <div className="suggestions-sort">
                 <span>Sort:</span>
@@ -640,10 +524,10 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
               </div>
             </div>
             <div className="suggestion-list">
-              {suggestions.length === 0 ? (
+              {epicSuggestions.length === 0 ? (
                 <p className="empty-state">No suggestions yet.</p>
               ) : (
-                suggestions.map((suggestion) => (
+                epicSuggestions.map((suggestion) => (
                   <div
                     key={suggestion.id}
                     className={`suggestion-card ${
@@ -724,7 +608,7 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
         <div className="section-header-row">
           <div>
             <h2>Notes & Announcements</h2>
-            <p>Project notes and team announcements (Markdown supported)</p>
+            <p>Epic notes and team announcements</p>
           </div>
         </div>
         <div className="notes-split">
@@ -772,29 +656,29 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
             <h3>Preview</h3>
             <div className="notes-preview">
               <p className="notes-preview-title">
-                {noteForm.title || notes[0]?.title || 'Project Notes'}
+                {noteForm.title || epicNotes[0]?.title || 'Epic Notes'}
               </p>
               <p className="notes-preview-body">
                 {noteForm.detail ||
-                  notes[0]?.detail ||
+                  epicNotes[0]?.detail ||
                   'Share updates with your team. Your latest note will appear here.'}
               </p>
               <div className="notes-preview-meta">
                 <span className="notes-tag">
-                  {noteForm.category || notes[0]?.category || 'Note'}
+                  {noteForm.category || epicNotes[0]?.category || 'Note'}
                 </span>
                 <span className="notes-date">
                   {noteForm.title || noteForm.detail
                     ? 'Draft'
-                    : notes[0]?.createdAt || 'Just now'}
+                    : epicNotes[0]?.createdAt || 'Just now'}
                 </span>
               </div>
             </div>
             <div className="notes-list">
-              {notes.length === 0 ? (
+              {epicNotes.length === 0 ? (
                 <p className="empty-state">No notes yet.</p>
               ) : (
-                notes.map((note) => (
+                epicNotes.map((note) => (
                   <div key={note.id} className="notes-card">
                     <div>
                       <p className="notes-title">{note.title}</p>
@@ -812,141 +696,116 @@ function Dashboard({ initialProjectId, onBackToProjects }) {
         </div>
       </section>
 
-      {isDeliverableModalOpen ? (
-        <div className="dashboard-modal-overlay" onClick={closeDeliverableModal}>
+      {isFeatureModalOpen ? (
+        <div className="dashboard-modal-overlay" onClick={closeFeatureModal}>
           <div
             className="dashboard-modal-card"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3>{editingDeliverableId ? 'Edit Deliverable' : 'Create New Deliverable'}</h3>
-            <form className="dashboard-modal-form" onSubmit={handleSaveDeliverable}>
+            <h3>{editingFeatureId ? 'Edit Feature' : 'Create New Feature'}</h3>
+            <form className="dashboard-modal-form" onSubmit={handleSaveFeature}>
               <label>
-                Title *
+                Name *
                 <input
                   type="text"
-                  value={deliverableForm.title}
-                  onChange={updateDeliverableField('title')}
-                  placeholder="Add deliverable title"
+                  value={featureForm.name}
+                  onChange={updateFeatureField('name')}
+                  placeholder="Feature name"
                   required
-                />
-              </label>
-              <label>
-                Milestone *
-                <select
-                  value={deliverableForm.milestoneId}
-                  onChange={updateDeliverableField('milestoneId')}
-                  required
-                >
-                  <option value="">Select a milestone</option>
-                  {derivedMilestones.map((milestone) => (
-                    <option key={milestone.id} value={milestone.id}>
-                      {milestone.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Due Date
-                <input
-                  type="date"
-                  value={deliverableForm.dueDate}
-                  onChange={updateDeliverableField('dueDate')}
-                />
-              </label>
-              <label>
-                Notes
-                <textarea
-                  rows={3}
-                  value={deliverableForm.notes}
-                  onChange={updateDeliverableField('notes')}
-                  placeholder="Add additional notes"
-                />
-              </label>
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={deliverableForm.status === 'done'}
-                  onChange={(event) =>
-                    setDeliverableForm((prev) => ({
-                      ...prev,
-                      status: event.target.checked ? 'done' : 'not-started',
-                    }))
-                  }
-                />
-                Mark as completed
-              </label>
-              <div className="dashboard-modal-actions">
-                <button type="submit" className="dashboard-modal-primary">
-                  {editingDeliverableId ? 'Save Changes' : 'Create Deliverable'}
-                </button>
-                <button
-                  type="button"
-                  className="dashboard-modal-secondary"
-                  onClick={closeDeliverableModal}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
-
-      {isMilestoneModalOpen ? (
-        <div className="dashboard-modal-overlay" onClick={closeMilestoneModal}>
-          <div
-            className="dashboard-modal-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h3>{editingMilestoneId ? 'Edit Milestone' : 'Create New Milestone'}</h3>
-            <form className="dashboard-modal-form" onSubmit={handleSaveMilestone}>
-              <label>
-                Title *
-                <input
-                  type="text"
-                  value={milestoneForm.title}
-                  onChange={updateMilestoneField('title')}
-                  placeholder="Add milestone title"
-                  required
-                />
-              </label>
-              <label>
-                Status *
-                <select
-                  value={milestoneForm.status}
-                  onChange={updateMilestoneField('status')}
-                  required
-                >
-                  <option value="Planned">Planned</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
-                </select>
-              </label>
-              <label>
-                Due Date
-                <input
-                  type="date"
-                  value={milestoneForm.dueDate}
-                  onChange={updateMilestoneField('dueDate')}
                 />
               </label>
               <label>
                 Description
                 <textarea
                   rows={3}
-                  value={milestoneForm.description}
-                  onChange={updateMilestoneField('description')}
-                  placeholder="Describe the milestone"
+                  value={featureForm.description}
+                  onChange={updateFeatureField('description')}
+                  placeholder="Describe the feature"
                 />
               </label>
+              <div className="form-row">
+                <label>
+                  Status
+                  <select
+                    value={featureForm.status}
+                    onChange={updateFeatureField('status')}
+                  >
+                    <option value="Planned">Planned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Done">Done</option>
+                  </select>
+                </label>
+                <label>
+                  Target Date
+                  <input
+                    type="date"
+                    value={featureForm.targetDate}
+                    onChange={updateFeatureField('targetDate')}
+                  />
+                </label>
+              </div>
+              <label>
+                Owner
+                <input
+                  type="text"
+                  value={featureForm.owner}
+                  onChange={updateFeatureField('owner')}
+                  placeholder="Team or person"
+                />
+              </label>
+              <div className="wsjf-section">
+                <h4>Priority Scoring (WSJF)</h4>
+                <div className="wsjf-grid">
+                  <label>
+                    Business Value (1-10)
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={featureForm.businessValue}
+                      onChange={updateFeatureField('businessValue')}
+                    />
+                  </label>
+                  <label>
+                    Time Criticality (1-10)
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={featureForm.timeCriticality}
+                      onChange={updateFeatureField('timeCriticality')}
+                    />
+                  </label>
+                  <label>
+                    Risk Reduction (1-10)
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={featureForm.riskReduction}
+                      onChange={updateFeatureField('riskReduction')}
+                    />
+                  </label>
+                  <label>
+                    Effort (1-10)
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      value={featureForm.effort}
+                      onChange={updateFeatureField('effort')}
+                    />
+                  </label>
+                </div>
+              </div>
               <div className="dashboard-modal-actions">
                 <button type="submit" className="dashboard-modal-primary">
-                  {editingMilestoneId ? 'Save Changes' : 'Create Milestone'}
+                  {editingFeatureId ? 'Save Changes' : 'Create Feature'}
                 </button>
                 <button
                   type="button"
                   className="dashboard-modal-secondary"
-                  onClick={closeMilestoneModal}
+                  onClick={closeFeatureModal}
                 >
                   Cancel
                 </button>

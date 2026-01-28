@@ -80,9 +80,6 @@ const RoleRouter = () => {
           <button className="icon-button" onClick={toggleTheme}>
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
-          <button className="icon-button" onClick={() => navigate('/projects')}>
-            📋
-          </button>
           <div className="user-chip" title={currentUser?.name}>
             {currentUser?.name?.charAt(0).toUpperCase() || 'U'}
           </div>

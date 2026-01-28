@@ -3,7 +3,6 @@ import './App.css';
 import Dashboard from './components/Dashboard/Dashboard';
 import Landing from './components/Landing/Landing';
 import LoginSignup from './components/LoginSignup/LoginSignup';
-import ProjectsOverview from './components/ProjectsOverview/ProjectsOverview';
 import PortfolioView from './components/Portfolio/PortfolioView';
 import PriorityView from './components/Prioritization/PriorityView';
 import RoadmapView from './components/Roadmap/RoadmapView';
@@ -11,14 +10,15 @@ import ProgressDashboard from './components/ProgressDashboard/ProgressDashboard'
 import RoleRouter from './components/RoleBasedView/RoleRouter';
 import { useAuthStore, useThemeStore } from './store';
 
-function DashboardWrapper() {
-  const { projectId } = useParams();
+// Epic Dashboard wrapper - extracts epicId from URL params
+function EpicDashboardWrapper() {
+  const { epicId } = useParams();
   const navigate = useNavigate();
 
   return (
     <Dashboard
-      initialProjectId={projectId ? Number(projectId) : null}
-      onBackToProjects={() => navigate('/projects')}
+      epicId={epicId ? Number(epicId) : null}
+      onBack={() => navigate('/portfolio')}
     />
   );
 }
@@ -119,27 +119,25 @@ function App() {
             )
           }
         />
-
-        {/* Protected routes - Projects (legacy) */}
         <Route
-          path="/projects"
+          path="/portfolio/epic/:epicId"
           element={
             currentUser ? (
-              <ProjectsOverview />
+              <EpicDashboardWrapper />
             ) : (
               <Navigate to="/auth" replace />
             )
           }
         />
+
+        {/* Legacy routes - redirect to portfolio */}
+        <Route
+          path="/projects"
+          element={<Navigate to="/portfolio" replace />}
+        />
         <Route
           path="/projects/:projectId"
-          element={
-            currentUser ? (
-              <DashboardWrapper />
-            ) : (
-              <Navigate to="/auth" replace />
-            )
-          }
+          element={<Navigate to="/portfolio" replace />}
         />
 
         {/* Fallback route */}

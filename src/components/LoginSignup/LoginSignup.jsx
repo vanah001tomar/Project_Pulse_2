@@ -110,7 +110,7 @@ function LoginSignup() {
     login({ name: matchedUser.name, email: matchedUser.email })
     setMessageType('success')
     setMessage(`Welcome back, ${matchedUser.name}!`)
-    navigate('/projects')
+    navigate('/portfolio')
   }
 
   const handlePrimaryAction = () => {
