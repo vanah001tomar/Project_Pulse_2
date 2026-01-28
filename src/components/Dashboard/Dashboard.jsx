@@ -1,166 +1,36 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuthStore, useThemeStore, useProjectStore, useDashboardStore } from '../../store'
 import './Dashboard.css'
 
-const defaultMilestones = [
-  {
-    id: 1,
-    title: 'Discovery & Planning',
-    status: 'Completed',
-    dueDate: 'Jan 10, 2026',
-    description: 'Finalize scope, personas, and success metrics.',
-  },
-  {
-    id: 2,
-    title: 'Core Dashboard Build',
-    status: 'In Progress',
-    dueDate: 'Feb 02, 2026',
-    description: 'Deliver initial progress, milestone, and activity views.',
-  },
-  {
-    id: 3,
-    title: 'Suggestions & Insights',
-    status: 'Planned',
-    dueDate: 'Feb 18, 2026',
-    description: 'Enable feature ideas, sorting, and highlights.',
-  },
-]
+function Dashboard({ initialProjectId, onBackToProjects }) {
+  const navigate = useNavigate()
+  
+  // Zustand stores
+  const { currentUser, logout } = useAuthStore()
+  const { theme, toggleTheme } = useThemeStore()
+  const { projects, getProjectById } = useProjectStore()
+  const {
+    milestones,
+    deliverables,
+    activity,
+    notes,
+    suggestions,
+    addMilestone,
+    updateMilestone,
+    deleteMilestone,
+    addDeliverable,
+    updateDeliverable,
+    deleteDeliverable,
+    toggleDeliverable,
+    addNote,
+    addSuggestion,
+    toggleSuggestionLike,
+    getMilestoneProgress,
+    getOverallProgress,
+  } = useDashboardStore()
 
-const defaultDeliverables = [
-  {
-    id: 101,
-    milestoneId: 2,
-    title: 'Project health summary card',
-    status: 'done',
-  },
-  {
-    id: 102,
-    milestoneId: 2,
-    title: 'Milestone status timeline',
-    status: 'in-progress',
-  },
-  {
-    id: 103,
-    milestoneId: 2,
-    title: 'Deliverables checklist',
-    status: 'not-started',
-  },
-  {
-    id: 104,
-    milestoneId: 3,
-    title: 'Feature suggestion intake form',
-    status: 'not-started',
-  },
-]
-
-const defaultActivity = [
-  {
-    id: 201,
-    text: 'Milestone “Discovery & Planning” marked Completed.',
-    date: 'Yesterday',
-  },
-  {
-    id: 202,
-    text: 'Deliverable “Project health summary card” completed.',
-    date: '2 days ago',
-  },
-  {
-    id: 203,
-    text: 'New milestone “Suggestions & Insights” planned.',
-    date: 'Jan 12, 2026',
-  },
-]
-
-const defaultNotes = [
-  {
-    id: 301,
-    title: 'Kickoff recap',
-    detail: 'Stakeholders aligned on scope, metrics, and launch readiness.',
-    category: 'Announcement',
-    createdAt: 'Jan 15, 2026',
-  },
-  {
-    id: 302,
-    title: 'Risk log updated',
-    detail: 'Dependency on vendor API moved to tracking with weekly check-ins.',
-    category: 'Note',
-    createdAt: 'Jan 18, 2026',
-  },
-]
-
-function Dashboard({
-  currentUser,
-  onLogout,
-  theme,
-  onThemeToggle,
-  initialProjectId,
-  onBackToProjects,
-}) {
-  const deliverablesStorageKey = useMemo(() => 'pp_deliverables', [])
-  const suggestionsStorageKey = useMemo(() => 'pp_suggestions', [])
-  const activityStorageKey = useMemo(() => 'pp_activity', [])
-  const projectsStorageKey = useMemo(() => 'pp_projects', [])
-  const notesStorageKey = useMemo(() => 'pp_notes', [])
-
-  const readStorage = (key, fallback) => {
-    try {
-      const stored = localStorage.getItem(key)
-      const parsed = stored ? JSON.parse(stored) : fallback
-      return Array.isArray(parsed) ? parsed : fallback
-    } catch (error) {
-      return fallback
-    }
-  }
-
-  const normalizeDeliverables = (items) =>
-    items.map((item) => {
-      if (item.status) {
-        return item
-      }
-      if (item.completed === true) {
-        return { ...item, status: 'done' }
-      }
-      return { ...item, status: 'not-started' }
-    })
-
-  const normalizeSuggestions = (items) =>
-    items.map((item) => ({
-      ...item,
-      likeCount: Number.isFinite(item.likeCount) ? item.likeCount : 0,
-      liked: item.liked === true,
-    }))
-
-  const [projects] = useState(() =>
-    readStorage(projectsStorageKey, [
-      {
-        id: 1,
-        name: 'Project Pulse v1',
-        owner: 'Product Team',
-        status: 'In Progress',
-      },
-    ])
-  )
-  const [selectedProjectId, setSelectedProjectId] = useState(() => {
-    const initialProjects = readStorage(projectsStorageKey, [])
-    if (initialProjectId) {
-      return initialProjectId
-    }
-    return initialProjects[0]?.id || null
-  })
-  const [deliverables, setDeliverables] = useState(() =>
-    normalizeDeliverables(readStorage(deliverablesStorageKey, defaultDeliverables))
-  )
-  const [suggestions, setSuggestions] = useState(() =>
-    normalizeSuggestions(readStorage(suggestionsStorageKey, []))
-  )
-  const [activity, setActivity] = useState(() =>
-    readStorage(activityStorageKey, defaultActivity)
-  )
-  const [milestones, setMilestones] = useState(() =>
-    readStorage('pp_milestones', defaultMilestones)
-  )
-  const [notes, setNotes] = useState(() =>
-    readStorage(notesStorageKey, defaultNotes)
-  )
+  // Local UI state
   const [suggestionForm, setSuggestionForm] = useState({
     title: '',
     detail: '',
@@ -174,10 +44,12 @@ function Dashboard({
   const [milestoneFilter, setMilestoneFilter] = useState('all')
   const [milestoneSort, setMilestoneSort] = useState('dueDate')
   const [openMilestoneGroups, setOpenMilestoneGroups] = useState(() =>
-    new Set(defaultMilestones.map((milestone) => milestone.id))
+    new Set(milestones.map((milestone) => milestone.id))
   )
   const [isMilestoneModalOpen, setIsMilestoneModalOpen] = useState(false)
   const [isDeliverableModalOpen, setIsDeliverableModalOpen] = useState(false)
+  const [editingMilestoneId, setEditingMilestoneId] = useState(null)
+  const [editingDeliverableId, setEditingDeliverableId] = useState(null)
   const [milestoneForm, setMilestoneForm] = useState({
     title: '',
     description: '',
@@ -192,42 +64,27 @@ function Dashboard({
     status: 'not-started',
   })
 
-  const statusWeights = {
-    'not-started': 0,
-    'in-progress': 0.5,
-    done: 1,
-  }
-  const getProjectKey = useCallback(
-    (baseKey) => (selectedProjectId ? `${baseKey}_${selectedProjectId}` : baseKey),
-    [selectedProjectId]
-  )
-  const totalWeight = deliverables.reduce(
-    (sum, item) => sum + (statusWeights[item.status] ?? 0),
-    0
-  )
-  const progressPercent = deliverables.length
-    ? Math.round((totalWeight / deliverables.length) * 100)
-    : 0
-
-  const deriveMilestoneStatus = useCallback(
-    (milestoneId, fallbackStatus) => {
-      const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
-      if (!scoped.length) return fallbackStatus
-      const doneCount = scoped.filter((item) => item.status === 'done').length
-      if (doneCount === scoped.length) return 'Completed'
-      const hasStarted = scoped.some((item) => item.status !== 'not-started')
-      return hasStarted ? 'In Progress' : 'Planned'
-    },
-    [deliverables]
-  )
+  // Derived values
+  const activeProject = getProjectById(initialProjectId) || projects[0]
+  const progressPercent = getOverallProgress()
 
   const derivedMilestones = useMemo(
-    () =>
-      milestones.map((milestone) => ({
+    () => {
+      const deriveMilestoneStatus = (milestoneId, fallbackStatus) => {
+        const scoped = deliverables.filter((item) => item.milestoneId === milestoneId)
+        if (!scoped.length) return fallbackStatus
+        const doneCount = scoped.filter((item) => item.status === 'done').length
+        if (doneCount === scoped.length) return 'Completed'
+        const hasStarted = scoped.some((item) => item.status !== 'not-started')
+        return hasStarted ? 'In Progress' : 'Planned'
+      }
+
+      return milestones.map((milestone) => ({
         ...milestone,
         status: deriveMilestoneStatus(milestone.id, milestone.status),
-      })),
-    [milestones, deriveMilestoneStatus]
+      }))
+    },
+    [milestones, deliverables]
   )
 
   const overdueMilestones = derivedMilestones.filter((milestone) => {
@@ -244,183 +101,6 @@ function Dashboard({
 
   const healthStatusClass = healthStatus.replace(/\s+/g, '-').toLowerCase()
 
-  const handleToggleDeliverable = (id, isChecked) => {
-    const nextDeliverables = deliverables.map((item) =>
-      item.id === id
-        ? { ...item, status: isChecked ? 'done' : 'not-started' }
-        : item
-    )
-    setDeliverables(nextDeliverables)
-    localStorage.setItem(
-      getProjectKey(deliverablesStorageKey),
-      JSON.stringify(nextDeliverables)
-    )
-
-    const changed = nextDeliverables.find((item) => item.id === id)
-    const statusLabel = changed.status.replace('-', ' ')
-    const activityEntry = {
-      id: Date.now(),
-      text: `Deliverable “${changed.title}” marked ${statusLabel}.`,
-      date: 'Just now',
-    }
-    const nextActivity = [activityEntry, ...activity].slice(0, 6)
-    setActivity(nextActivity)
-    localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
-  }
-
-  const handleSuggestionChange = (field) => (event) => {
-    setSuggestionForm((prev) => ({
-      ...prev,
-      [field]: event.target.value,
-    }))
-  }
-
-  const handleSuggestionSubmit = (event) => {
-    event.preventDefault()
-    const title = suggestionForm.title.trim()
-    const detail = suggestionForm.detail.trim()
-
-    if (!title || !detail) {
-      return
-    }
-
-    const entry = {
-      id: Date.now(),
-      title,
-      detail,
-      category: suggestionForm.category || 'Other',
-      createdAt: 'Just now',
-      likeCount: 0,
-      liked: false,
-    }
-    const nextSuggestions = [entry, ...suggestions]
-    setSuggestions(nextSuggestions)
-    localStorage.setItem(
-      getProjectKey(suggestionsStorageKey),
-      JSON.stringify(nextSuggestions)
-    )
-
-    const activityEntry = {
-      id: Date.now() + 1,
-      text: `New suggestion submitted: “${title}”.`,
-      date: 'Just now',
-    }
-    const nextActivity = [activityEntry, ...activity].slice(0, 6)
-    setActivity(nextActivity)
-    localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
-
-    setSuggestionForm({ title: '', detail: '', category: 'Other' })
-  }
-
-  const handleToggleSuggestionLike = (id) => {
-    const nextSuggestions = suggestions.map((suggestion) => {
-      if (suggestion.id !== id) return suggestion
-      const nextLiked = !suggestion.liked
-      const nextCount = Math.max(
-        0,
-        suggestion.likeCount + (nextLiked ? 1 : -1)
-      )
-      return { ...suggestion, liked: nextLiked, likeCount: nextCount }
-    })
-    setSuggestions(nextSuggestions)
-    localStorage.setItem(
-      getProjectKey(suggestionsStorageKey),
-      JSON.stringify(nextSuggestions)
-    )
-  }
-
-
-  const handleNoteChange = (field) => (event) => {
-    setNoteForm((prev) => ({
-      ...prev,
-      [field]: event.target.value,
-    }))
-  }
-
-  const handleNoteSubmit = (event) => {
-    event.preventDefault()
-    const title = noteForm.title.trim()
-    const detail = noteForm.detail.trim()
-    const category = noteForm.category
-
-    if (!title || !detail) {
-      return
-    }
-
-    const entry = {
-      id: Date.now(),
-      title,
-      detail,
-      category,
-      createdAt: 'Just now',
-    }
-    const nextNotes = [entry, ...notes]
-    setNotes(nextNotes)
-    localStorage.setItem(getProjectKey(notesStorageKey), JSON.stringify(nextNotes))
-
-    const activityEntry = {
-      id: Date.now() + 3,
-      text: `New ${category.toLowerCase()} posted: “${title}”.`,
-      date: 'Just now',
-    }
-    const nextActivity = [activityEntry, ...activity].slice(0, 6)
-    setActivity(nextActivity)
-    localStorage.setItem(getProjectKey(activityStorageKey), JSON.stringify(nextActivity))
-
-    setNoteForm({ title: '', detail: '', category: 'Note' })
-  }
-
-  const getMilestoneProgress = (milestoneId) => {
-    const scoped = deliverables.filter(
-      (item) => item.milestoneId === milestoneId
-    )
-    if (!scoped.length) return 0
-    const sum = scoped.reduce(
-      (total, item) => total + (statusWeights[item.status] ?? 0),
-      0
-    )
-    return Math.round((sum / scoped.length) * 100)
-  }
-
-  useEffect(() => {
-    if (!selectedProjectId && projects.length > 0) {
-      setSelectedProjectId(projects[0].id)
-    }
-  }, [projects, selectedProjectId])
-
-  useEffect(() => {
-    if (initialProjectId) {
-      setSelectedProjectId(initialProjectId)
-    }
-  }, [initialProjectId])
-
-  useEffect(() => {
-    if (!selectedProjectId) return
-    const nextDeliverables = normalizeDeliverables(
-      readStorage(getProjectKey(deliverablesStorageKey), defaultDeliverables)
-    )
-    const nextSuggestions = readStorage(getProjectKey(suggestionsStorageKey), [])
-    const nextNotes = readStorage(getProjectKey(notesStorageKey), defaultNotes)
-    const nextMilestones = readStorage('pp_milestones', defaultMilestones)
-    const nextActivity = readStorage(
-      getProjectKey(activityStorageKey),
-      defaultActivity
-    )
-    setDeliverables(nextDeliverables)
-    setSuggestions(normalizeSuggestions(nextSuggestions))
-    setNotes(nextNotes)
-    setMilestones(nextMilestones)
-    setActivity(nextActivity)
-  }, [
-    selectedProjectId,
-    deliverablesStorageKey,
-    suggestionsStorageKey,
-    notesStorageKey,
-    activityStorageKey,
-    getProjectKey,
-  ])
-
-  const activeProject = projects.find((project) => project.id === selectedProjectId)
   const milestoneTotal = derivedMilestones.length
   const milestoneCompleted = derivedMilestones.filter(
     (milestone) => milestone.status === 'Completed'
@@ -429,6 +109,7 @@ function Dashboard({
   const deliverableCompleted = deliverables.filter(
     (item) => item.status === 'done'
   ).length
+
   const milestoneGroups = useMemo(() => {
     return derivedMilestones.map((milestone) => ({
       ...milestone,
@@ -437,6 +118,7 @@ function Dashboard({
       ),
     }))
   }, [derivedMilestones, deliverables])
+
   const filteredMilestones = milestoneGroups
     .filter((milestone) => {
       if (milestoneFilter === 'all') return true
@@ -454,6 +136,60 @@ function Dashboard({
       }
       return a.title.localeCompare(b.title)
     })
+
+  // Handlers
+  const handleLogout = () => {
+    logout()
+    navigate('/')
+  }
+
+  const handleToggleDeliverable = (id, isChecked) => {
+    toggleDeliverable(id)
+  }
+
+  const handleSuggestionChange = (field) => (event) => {
+    setSuggestionForm((prev) => ({
+      ...prev,
+      [field]: event.target.value,
+    }))
+  }
+
+  const handleSuggestionSubmit = (event) => {
+    event.preventDefault()
+    const title = suggestionForm.title.trim()
+    const detail = suggestionForm.detail.trim()
+
+    if (!title || !detail) return
+
+    addSuggestion({
+      title,
+      detail,
+      category: suggestionForm.category || 'Other',
+    })
+    setSuggestionForm({ title: '', detail: '', category: 'Other' })
+  }
+
+  const handleNoteChange = (field) => (event) => {
+    setNoteForm((prev) => ({
+      ...prev,
+      [field]: event.target.value,
+    }))
+  }
+
+  const handleNoteSubmit = (event) => {
+    event.preventDefault()
+    const title = noteForm.title.trim()
+    const detail = noteForm.detail.trim()
+
+    if (!title || !detail) return
+
+    addNote({
+      title,
+      detail,
+      category: noteForm.category,
+    })
+    setNoteForm({ title: '', detail: '', category: 'Note' })
+  }
 
   const toggleMilestoneGroup = (id) => {
     setOpenMilestoneGroups((prev) => {
@@ -475,9 +211,30 @@ function Dashboard({
     setDeliverableForm((prev) => ({ ...prev, [field]: event.target.value }))
   }
 
-  const openMilestoneModal = () => setIsMilestoneModalOpen(true)
+  const openMilestoneModal = (milestone = null) => {
+    if (milestone) {
+      setEditingMilestoneId(milestone.id)
+      setMilestoneForm({
+        title: milestone.title || '',
+        description: milestone.description || '',
+        status: milestone.status || 'In Progress',
+        dueDate: milestone.dueDate || '',
+      })
+    } else {
+      setEditingMilestoneId(null)
+      setMilestoneForm({
+        title: '',
+        description: '',
+        status: 'In Progress',
+        dueDate: '',
+      })
+    }
+    setIsMilestoneModalOpen(true)
+  }
+
   const closeMilestoneModal = () => {
     setIsMilestoneModalOpen(false)
+    setEditingMilestoneId(null)
     setMilestoneForm({
       title: '',
       description: '',
@@ -486,20 +243,33 @@ function Dashboard({
     })
   }
 
-  const openDeliverableModal = (milestoneId) => {
+  const openDeliverableModal = (milestoneId, deliverable = null) => {
     const fallbackMilestone = derivedMilestones[0]?.id || ''
-    setDeliverableForm((prev) => ({
-      ...prev,
-      milestoneId:
-        typeof milestoneId !== 'undefined'
-          ? String(milestoneId)
-          : prev.milestoneId || String(fallbackMilestone),
-    }))
+    if (deliverable) {
+      setEditingDeliverableId(deliverable.id)
+      setDeliverableForm({
+        title: deliverable.title || '',
+        milestoneId: String(deliverable.milestoneId || milestoneId || fallbackMilestone),
+        dueDate: deliverable.dueDate || '',
+        notes: deliverable.notes || '',
+        status: deliverable.status || 'not-started',
+      })
+    } else {
+      setEditingDeliverableId(null)
+      setDeliverableForm({
+        title: '',
+        milestoneId: typeof milestoneId !== 'undefined' ? String(milestoneId) : String(fallbackMilestone),
+        dueDate: '',
+        notes: '',
+        status: 'not-started',
+      })
+    }
     setIsDeliverableModalOpen(true)
   }
 
   const closeDeliverableModal = () => {
     setIsDeliverableModalOpen(false)
+    setEditingDeliverableId(null)
     setDeliverableForm({
       title: '',
       milestoneId: '',
@@ -509,45 +279,59 @@ function Dashboard({
     })
   }
 
-  const handleCreateMilestone = (event) => {
+  const handleDeleteMilestone = (id) => {
+    if (window.confirm('Are you sure you want to delete this milestone? All associated deliverables will also be deleted.')) {
+      deleteMilestone(id)
+    }
+  }
+
+  const handleDeleteDeliverable = (id) => {
+    if (window.confirm('Are you sure you want to delete this deliverable?')) {
+      deleteDeliverable(id)
+    }
+  }
+
+  const handleSaveMilestone = (event) => {
     event.preventDefault()
     const title = milestoneForm.title.trim()
     if (!title) return
-    const entry = {
-      id: Date.now(),
+
+    const data = {
       title,
       description: milestoneForm.description.trim() || 'No description added yet.',
       dueDate: milestoneForm.dueDate || 'TBD',
       status: milestoneForm.status,
     }
-    const nextMilestones = [entry, ...milestones]
-    setMilestones(nextMilestones)
-    localStorage.setItem('pp_milestones', JSON.stringify(nextMilestones))
-    setOpenMilestoneGroups((prev) => new Set(prev).add(entry.id))
+
+    if (editingMilestoneId) {
+      updateMilestone(editingMilestoneId, data)
+    } else {
+      addMilestone(data)
+    }
     closeMilestoneModal()
   }
 
-  const handleCreateDeliverable = (event) => {
+  const handleSaveDeliverable = (event) => {
     event.preventDefault()
     const title = deliverableForm.title.trim()
     if (!title || !deliverableForm.milestoneId) return
-    const entry = {
-      id: Date.now(),
+
+    const data = {
       milestoneId: Number(deliverableForm.milestoneId),
       title,
       status: deliverableForm.status,
       dueDate: deliverableForm.dueDate || 'TBD',
       notes: deliverableForm.notes.trim(),
     }
-    const nextDeliverables = [entry, ...deliverables]
-    setDeliverables(nextDeliverables)
-    localStorage.setItem(
-      getProjectKey(deliverablesStorageKey),
-      JSON.stringify(nextDeliverables)
-    )
-    setOpenMilestoneGroups((prev) =>
-      new Set(prev).add(Number(deliverableForm.milestoneId))
-    )
+
+    if (editingDeliverableId) {
+      updateDeliverable(editingDeliverableId, data)
+    } else {
+      addDeliverable(data)
+      setOpenMilestoneGroups((prev) =>
+        new Set(prev).add(Number(deliverableForm.milestoneId))
+      )
+    }
     closeDeliverableModal()
   }
 
@@ -573,10 +357,10 @@ function Dashboard({
           <span className={`health-pill health-${healthStatusClass}`}>
             Health: {healthStatus}
           </span>
-          <button className="icon-button" onClick={onThemeToggle}>
+          <button className="icon-button" onClick={toggleTheme}>
             {theme === 'light' ? '🌙' : '☀️'}
           </button>
-          <button className="icon-button" onClick={onLogout}>
+          <button className="icon-button" onClick={handleLogout}>
             ⎋
           </button>
           <div className="user-chip">
@@ -631,32 +415,26 @@ function Dashboard({
             <h2>Milestones</h2>
             <p>Track project milestones and their status</p>
           </div>
-          <button className="primary-button" onClick={openMilestoneModal}>
+          <button className="primary-button" onClick={() => openMilestoneModal()}>
             + New Milestone
           </button>
         </div>
         <div className="milestone-controls">
           <div className="filter-pill-group">
             <button
-              className={`filter-pill ${
-                milestoneFilter === 'all' ? 'active' : ''
-              }`}
+              className={`filter-pill ${milestoneFilter === 'all' ? 'active' : ''}`}
               onClick={() => setMilestoneFilter('all')}
             >
               All
             </button>
             <button
-              className={`filter-pill ${
-                milestoneFilter === 'in-progress' ? 'active' : ''
-              }`}
+              className={`filter-pill ${milestoneFilter === 'in-progress' ? 'active' : ''}`}
               onClick={() => setMilestoneFilter('in-progress')}
             >
               In Progress
             </button>
             <button
-              className={`filter-pill ${
-                milestoneFilter === 'completed' ? 'active' : ''
-              }`}
+              className={`filter-pill ${milestoneFilter === 'completed' ? 'active' : ''}`}
               onClick={() => setMilestoneFilter('completed')}
             >
               Completed
@@ -684,13 +462,31 @@ function Dashboard({
                     complete
                   </p>
                 </div>
-                <span
-                  className={`status-chip status-${milestone.status
-                    .replace(/\s+/g, '-')
-                    .toLowerCase()}`}
-                >
-                  {milestone.status}
-                </span>
+                <div className="milestone-card-actions">
+                  <span
+                    className={`status-chip status-${milestone.status
+                      .replace(/\s+/g, '-')
+                      .toLowerCase()}`}
+                  >
+                    {milestone.status}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-button-small"
+                    onClick={() => openMilestoneModal(milestone)}
+                    title="Edit milestone"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button-small danger"
+                    onClick={() => handleDeleteMilestone(milestone.id)}
+                    title="Delete milestone"
+                  >
+                    🗑️
+                  </button>
+                </div>
               </div>
               <div className="milestone-progress-bar">
                 <span
@@ -709,7 +505,7 @@ function Dashboard({
             <h2>Deliverables</h2>
             <p>Manage deliverables and track completion progress</p>
           </div>
-          <button className="primary-button" onClick={openDeliverableModal}>
+          <button className="primary-button" onClick={() => openDeliverableModal()}>
             + New Deliverable
           </button>
         </div>
@@ -744,18 +540,38 @@ function Dashboard({
                     + Add deliverable to {milestone.title}
                   </button>
                   {milestone.deliverables.map((item) => (
-                    <label key={item.id} className="deliverable-item">
-                      <input
-                        type="checkbox"
-                        checked={item.status === 'done'}
-                        onChange={(event) =>
-                          handleToggleDeliverable(item.id, event.target.checked)
-                        }
-                      />
-                      <span className={item.status === 'done' ? 'done' : ''}>
-                        {item.title}
-                      </span>
-                    </label>
+                    <div key={item.id} className="deliverable-item-row">
+                      <label className="deliverable-item">
+                        <input
+                          type="checkbox"
+                          checked={item.status === 'done'}
+                          onChange={(event) =>
+                            handleToggleDeliverable(item.id, event.target.checked)
+                          }
+                        />
+                        <span className={item.status === 'done' ? 'done' : ''}>
+                          {item.title}
+                        </span>
+                      </label>
+                      <div className="deliverable-item-actions">
+                        <button
+                          type="button"
+                          className="icon-button-tiny"
+                          onClick={() => openDeliverableModal(milestone.id, item)}
+                          title="Edit deliverable"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-button-tiny danger"
+                          onClick={() => handleDeleteDeliverable(item.id)}
+                          title="Delete deliverable"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               ) : null}
@@ -856,10 +672,8 @@ function Dashboard({
                       <span className="suggestion-label">Feature suggestion</span>
                       <button
                         type="button"
-                        className={`suggestion-like ${
-                          suggestion.liked ? 'liked' : ''
-                        }`}
-                        onClick={() => handleToggleSuggestionLike(suggestion.id)}
+                        className={`suggestion-like ${suggestion.liked ? 'liked' : ''}`}
+                        onClick={() => toggleSuggestionLike(suggestion.id)}
                       >
                         {suggestion.likeCount} likes
                       </button>
@@ -1004,8 +818,8 @@ function Dashboard({
             className="dashboard-modal-card"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3>Create New Deliverable</h3>
-            <form className="dashboard-modal-form" onSubmit={handleCreateDeliverable}>
+            <h3>{editingDeliverableId ? 'Edit Deliverable' : 'Create New Deliverable'}</h3>
+            <form className="dashboard-modal-form" onSubmit={handleSaveDeliverable}>
               <label>
                 Title *
                 <input
@@ -1063,7 +877,7 @@ function Dashboard({
               </label>
               <div className="dashboard-modal-actions">
                 <button type="submit" className="dashboard-modal-primary">
-                  Create Deliverable
+                  {editingDeliverableId ? 'Save Changes' : 'Create Deliverable'}
                 </button>
                 <button
                   type="button"
@@ -1084,8 +898,8 @@ function Dashboard({
             className="dashboard-modal-card"
             onClick={(event) => event.stopPropagation()}
           >
-            <h3>Create New Milestone</h3>
-            <form className="dashboard-modal-form" onSubmit={handleCreateMilestone}>
+            <h3>{editingMilestoneId ? 'Edit Milestone' : 'Create New Milestone'}</h3>
+            <form className="dashboard-modal-form" onSubmit={handleSaveMilestone}>
               <label>
                 Title *
                 <input
@@ -1109,12 +923,11 @@ function Dashboard({
                 </select>
               </label>
               <label>
-                Due Date *
+                Due Date
                 <input
                   type="date"
                   value={milestoneForm.dueDate}
                   onChange={updateMilestoneField('dueDate')}
-                  required
                 />
               </label>
               <label>
@@ -1128,7 +941,7 @@ function Dashboard({
               </label>
               <div className="dashboard-modal-actions">
                 <button type="submit" className="dashboard-modal-primary">
-                  Create Milestone
+                  {editingMilestoneId ? 'Save Changes' : 'Create Milestone'}
                 </button>
                 <button
                   type="button"

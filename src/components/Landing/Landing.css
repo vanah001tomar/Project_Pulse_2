@@ -71,6 +71,15 @@
   background: #2563eb;
   color: #ffffff;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  font-size: inherit;
+  font-family: inherit;
+  text-align: center;
+}
+
+.primary-button:hover {
+  background: #1d4ed8;
 }
 
 .link-button {
@@ -80,6 +89,13 @@
   font-weight: 600;
   cursor: pointer;
   padding: 0;
+  text-decoration: none;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+.link-button:hover {
+  text-decoration: underline;
 }
 
 .landing-hero {

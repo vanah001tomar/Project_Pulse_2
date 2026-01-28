@@ -1,7 +1,8 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import './Landing.css'
 
-function Landing({ onSignIn }) {
+function Landing() {
   return (
     <div className="landing">
       <header className="landing-header">
@@ -21,9 +22,9 @@ function Landing({ onSignIn }) {
           </button>
         </nav>
         <div className="landing-actions">
-          <button type="button" className="primary-button" onClick={onSignIn}>
+          <Link to="/auth" className="primary-button">
             Sign in
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -36,9 +37,9 @@ function Landing({ onSignIn }) {
             modern delivery leaders.
           </p>
           <div className="hero-cta">
-            <button type="button" className="primary-button" onClick={onSignIn}>
+            <Link to="/auth" className="primary-button">
               Sign up free
-            </button>
+            </Link>
             <button type="button" className="link-button">
               Explore the collection →
             </button>
@@ -279,9 +280,9 @@ function Landing({ onSignIn }) {
             <li>Feature suggestion intake and likes</li>
             <li>Announcements for stakeholders</li>
           </ul>
-          <button type="button" className="primary-button" onClick={onSignIn}>
+          <Link to="/auth" className="primary-button">
             Start planning
-          </button>
+          </Link>
         </div>
         <div className="split-visual">
           <div className="split-panel">
@@ -346,9 +347,9 @@ function Landing({ onSignIn }) {
           <h2>See your project pulse instantly</h2>
           <p>Jump in and explore the dashboard experience today.</p>
         </div>
-        <button type="button" className="primary-button" onClick={onSignIn}>
+        <Link to="/auth" className="primary-button">
           Sign in to continue
-        </button>
+        </Link>
       </section>
     </div>
   )

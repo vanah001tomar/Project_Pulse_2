@@ -919,3 +919,71 @@
     flex-direction: column;
   }
 }
+
+/* Milestone card actions */
+.milestone-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-button-small {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: background 0.15s;
+}
+
+.icon-button-small:hover {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.icon-button-small.danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+/* Deliverable item row */
+.deliverable-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.deliverable-item-row .deliverable-item {
+  flex: 1;
+  margin: 0;
+}
+
+.deliverable-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.deliverable-item-row:hover .deliverable-item-actions {
+  opacity: 1;
+}
+
+.icon-button-tiny {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  transition: background 0.15s;
+}
+
+.icon-button-tiny:hover {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.icon-button-tiny.danger:hover {
+  background: rgba(239, 68, 68, 0.15);
+}

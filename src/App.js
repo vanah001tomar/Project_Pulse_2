@@ -1,101 +1,150 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
 import './App.css';
 import Dashboard from './components/Dashboard/Dashboard';
 import Landing from './components/Landing/Landing';
 import LoginSignup from './components/LoginSignup/LoginSignup';
 import ProjectsOverview from './components/ProjectsOverview/ProjectsOverview';
+import PortfolioView from './components/Portfolio/PortfolioView';
+import PriorityView from './components/Prioritization/PriorityView';
+import RoadmapView from './components/Roadmap/RoadmapView';
+import ProgressDashboard from './components/ProgressDashboard/ProgressDashboard';
+import RoleRouter from './components/RoleBasedView/RoleRouter';
+import { useAuthStore, useThemeStore } from './store';
 
-function App() {
-  const sessionStorageKey = useMemo(() => 'pp_current_user', [])
-  const themeStorageKey = useMemo(() => 'pp_theme', [])
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem(sessionStorageKey)
-      return stored ? JSON.parse(stored) : null
-    } catch (error) {
-      return null
-    }
-  })
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem(themeStorageKey) || 'light'
-    } catch (error) {
-      return 'light'
-    }
-  })
-  const [showAuth, setShowAuth] = useState(
-    () => window.location.hash === '#auth'
-  )
-  const [selectedProjectId, setSelectedProjectId] = useState(null)
-
-  useEffect(() => {
-    const onPopState = (event) => {
-      if (currentUser) return
-      const nextShowAuth =
-        event.state?.screen === 'auth' || window.location.hash === '#auth'
-      setShowAuth(nextShowAuth)
-    }
-    window.addEventListener('popstate', onPopState)
-    return () => window.removeEventListener('popstate', onPopState)
-  }, [currentUser])
-
-  useEffect(() => {
-    if (currentUser) return
-    const nextHash = showAuth ? '#auth' : ''
-    const nextState = { screen: showAuth ? 'auth' : 'landing' }
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(nextState, '', nextHash || window.location.pathname)
-    } else {
-      window.history.replaceState(nextState, '', window.location.href)
-    }
-  }, [showAuth, currentUser])
-
-  const handleLogout = () => {
-    localStorage.removeItem(sessionStorageKey)
-    setCurrentUser(null)
-    setSelectedProjectId(null)
-  }
-
-  const handleThemeToggle = () => {
-    setTheme((prev) => {
-      const nextTheme = prev === 'light' ? 'dark' : 'light'
-      localStorage.setItem(themeStorageKey, nextTheme)
-      return nextTheme
-    })
-  }
-
-  const isLanding = !currentUser && !showAuth
+function DashboardWrapper() {
+  const { projectId } = useParams();
+  const navigate = useNavigate();
 
   return (
-    <div
-      className={`app ${currentUser ? 'app--dashboard' : ''} ${
-        isLanding ? 'app--landing' : ''
-      } app--${theme}`}
-    >
-      {currentUser ? (
-        selectedProjectId ? (
-          <Dashboard
-            currentUser={currentUser}
-            onLogout={handleLogout}
-            theme={theme}
-            onThemeToggle={handleThemeToggle}
-            initialProjectId={selectedProjectId}
-            onBackToProjects={() => setSelectedProjectId(null)}
-          />
-        ) : (
-          <ProjectsOverview onSelectProject={setSelectedProjectId} />
-        )
-      ) : showAuth ? (
-        <LoginSignup
-          onAuthSuccess={(user) => {
-            setCurrentUser(user)
-            setSelectedProjectId(null)
-          }}
-          onAuthCancel={() => setShowAuth(false)}
+    <Dashboard
+      initialProjectId={projectId ? Number(projectId) : null}
+      onBackToProjects={() => navigate('/projects')}
+    />
+  );
+}
+
+function App() {
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const theme = useThemeStore((state) => state.theme);
+  const location = useLocation();
+  
+  const isLanding = !currentUser && location.pathname === '/';
+  const isAuth = !currentUser && location.pathname === '/auth';
+
+  const getAppClass = () => {
+    let classes = ['app', `app--${theme}`];
+    if (currentUser) {
+      classes.push('app--dashboard');
+    } else if (isLanding) {
+      classes.push('app--landing');
+    } else if (isAuth) {
+      classes.push('app--auth');
+    }
+    return classes.join(' ');
+  };
+
+  return (
+    <div className={getAppClass()}>
+      <Routes>
+        {/* Public routes */}
+        <Route
+          path="/"
+          element={
+            currentUser ? (
+              <Navigate to="/portfolio" replace />
+            ) : (
+              <Landing />
+            )
+          }
         />
-      ) : (
-        <Landing onSignIn={() => setShowAuth(true)} />
-      )}
+        <Route
+          path="/auth"
+          element={
+            currentUser ? (
+              <Navigate to="/portfolio" replace />
+            ) : (
+              <LoginSignup />
+            )
+          }
+        />
+
+        {/* Protected routes - Portfolio */}
+        <Route
+          path="/portfolio"
+          element={
+            currentUser ? (
+              <PortfolioView />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+        <Route
+          path="/portfolio/roadmap"
+          element={
+            currentUser ? (
+              <RoadmapView />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+        <Route
+          path="/portfolio/priority"
+          element={
+            currentUser ? (
+              <PriorityView />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+        <Route
+          path="/portfolio/progress"
+          element={
+            currentUser ? (
+              <ProgressDashboard />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+        <Route
+          path="/portfolio/home"
+          element={
+            currentUser ? (
+              <RoleRouter />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+
+        {/* Protected routes - Projects (legacy) */}
+        <Route
+          path="/projects"
+          element={
+            currentUser ? (
+              <ProjectsOverview />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+        <Route
+          path="/projects/:projectId"
+          element={
+            currentUser ? (
+              <DashboardWrapper />
+            ) : (
+              <Navigate to="/auth" replace />
+            )
+          }
+        />
+
+        {/* Fallback route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   );
 }

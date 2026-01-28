@@ -1,55 +1,18 @@
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useProjectStore } from '../../store'
 import './ProjectsOverview.css'
-
-const defaultProjects = [
-  {
-    id: 1,
-    name: 'Project Pulse',
-    description:
-      'A comprehensive project visibility dashboard to track milestones, deliverables, and team activities.',
-    owner: 'Product Team',
-    status: 'In Progress',
-    progress: 38,
-    health: 'At Risk',
-  },
-  {
-    id: 2,
-    name: 'E-Commerce Platform',
-    description:
-      'Modern commerce solution with advanced search, recommendations, and checkout flow.',
-    owner: 'Digital Team',
-    status: 'In Progress',
-    progress: 38,
-    health: 'Healthy',
-  },
-  {
-    id: 3,
-    name: 'Mobile App Redesign',
-    description:
-      'Complete redesign of our mobile application with improved UX and performance.',
-    owner: 'Experience Team',
-    status: 'Planned',
-    progress: 38,
-    health: 'Delayed',
-  },
-]
 
 const healthClass = (value) => value.replace(/\s+/g, '-').toLowerCase()
 
-function ProjectsOverview({ onSelectProject }) {
-  const projectsStorageKey = useMemo(() => 'pp_projects', [])
-  const [projects, setProjects] = useState(() => {
-    try {
-      const stored = localStorage.getItem(projectsStorageKey)
-      const parsed = stored ? JSON.parse(stored) : defaultProjects
-      return Array.isArray(parsed) ? parsed : defaultProjects
-    } catch (error) {
-      return defaultProjects
-    }
-  })
+function ProjectsOverview() {
+  const navigate = useNavigate()
+  // Projects are now called Themes
+  const { projects: themes, addProject: addTheme, updateProject: updateTheme, deleteProject: deleteTheme, archiveProject: archiveTheme } = useProjectStore()
+  
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [openMenuId, setOpenMenuId] = useState(null)
-  const [editingProjectId, setEditingProjectId] = useState(null)
+  const [editingThemeId, setEditingThemeId] = useState(null)
   const [formValues, setFormValues] = useState({
     name: '',
     description: '',
@@ -87,33 +50,11 @@ function ProjectsOverview({ onSelectProject }) {
     const progress =
       status === 'Completed' ? 100 : status === 'In Progress' ? 38 : 0
 
-    const nextProjects = editingProjectId
-      ? projects.map((project) =>
-          project.id === editingProjectId
-            ? {
-                ...project,
-                name,
-                description,
-                status,
-                health,
-                progress,
-              }
-            : project
-        )
-      : [
-          {
-            id: Date.now(),
-            name,
-            description,
-            owner: 'Product Team',
-            status,
-            health,
-            progress,
-          },
-          ...projects,
-        ]
-    setProjects(nextProjects)
-    localStorage.setItem(projectsStorageKey, JSON.stringify(nextProjects))
+    if (editingProjectId) {
+      updateProject(editingProjectId, { name, description, status, health, progress })
+    } else {
+      addProject({ name, description, status, health, progress })
+    }
     closeModal()
   }
 
@@ -126,7 +67,7 @@ function ProjectsOverview({ onSelectProject }) {
     event.stopPropagation()
     setOpenMenuId(null)
     if (action === 'open') {
-      onSelectProject?.(project.id)
+      navigate(`/projects/${project.id}`)
       return
     }
     if (action === 'edit') {
@@ -141,17 +82,11 @@ function ProjectsOverview({ onSelectProject }) {
       return
     }
     if (action === 'archive') {
-      const nextProjects = projects.map((item) =>
-        item.id === project.id ? { ...item, status: 'Archived' } : item
-      )
-      setProjects(nextProjects)
-      localStorage.setItem(projectsStorageKey, JSON.stringify(nextProjects))
+      archiveProject(project.id)
       return
     }
     if (action === 'delete') {
-      const nextProjects = projects.filter((item) => item.id !== project.id)
-      setProjects(nextProjects)
-      localStorage.setItem(projectsStorageKey, JSON.stringify(nextProjects))
+      deleteProject(project.id)
     }
   }
 
@@ -206,7 +141,7 @@ function ProjectsOverview({ onSelectProject }) {
               key={project.id}
               type="button"
               className="project-card"
-              onClick={() => onSelectProject?.(project.id)}
+              onClick={() => navigate(`/projects/${project.id}`)}
             >
               <div className="project-card-header">
                 <h3>{project.name}</h3>
@@ -317,7 +252,7 @@ function ProjectsOverview({ onSelectProject }) {
               </label>
               <div className="modal-actions">
                 <button type="submit" className="modal-primary">
-                  Create Project
+                  {editingProjectId ? 'Save Changes' : 'Create Project'}
                 </button>
                 <button
                   type="button"

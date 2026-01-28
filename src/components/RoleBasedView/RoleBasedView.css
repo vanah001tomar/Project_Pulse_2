@@ -1,0 +1,147 @@
+/* Role Based View Styles */
+.role-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  background: #f8fafc;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.role-selector label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  padding-left: 8px;
+}
+
+.role-selector select {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.role-selector select:focus {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
+/* Role badge */
+.role-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.role-badge.exec {
+  background: rgba(99, 102, 241, 0.15);
+  color: #6366f1;
+}
+
+.role-badge.product {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.role-badge.delivery {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+/* Role-specific view containers */
+.exec-view {
+  /* Executive view focuses on roadmap and progress */
+}
+
+.product-view {
+  /* Product view focuses on hierarchy and priority */
+}
+
+.delivery-view {
+  /* Delivery view focuses on features and dependencies */
+}
+
+/* Quick action cards for each role */
+.role-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.quick-action-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.quick-action-card:hover {
+  border-color: rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.quick-action-card h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-action-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.quick-action-icon {
+  font-size: 20px;
+}
+
+/* Role welcome banner */
+.role-welcome {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  border-radius: 16px;
+  padding: 24px;
+  color: #ffffff;
+  margin-bottom: 24px;
+}
+
+.role-welcome h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.role-welcome p {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 14px;
+}
+
+/* Dark mode */
+[data-theme="dark"] .role-selector {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.15);
+}
+
+[data-theme="dark"] .role-selector select {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .quick-action-card {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.15);
+}
