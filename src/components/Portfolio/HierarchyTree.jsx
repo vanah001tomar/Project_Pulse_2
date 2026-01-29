@@ -24,17 +24,16 @@ const EntityRow = ({
     data: { entity, type: entity.type }
   })
 
-  const { setNodeRef: setDropRef, isOver } = useDroppable({
+      const { setNodeRef: setDropRef, isOver } = useDroppable({
     id: `drop-${entity.type}-${entity.id}`,
-    data: { entity, type: entity.type, acceptsChildren: level < 3 }
+    data: { entity, type: entity.type, acceptsChildren: level < 2 }
   })
 
   const statusKey = entity.status?.toLowerCase().replace(' ', '-') || 'planned'
 
   const getChildType = () => {
     switch (entity.type) {
-      case 'theme': return 'initiative'
-      case 'initiative': return 'epic'
+      case 'theme': return 'epic'
       case 'epic': return 'feature'
       default: return null
     }
@@ -48,31 +47,29 @@ const EntityRow = ({
       className={`entity-row level-${level} ${isDragging ? 'dragging' : ''} ${isOver ? 'drop-target' : ''}`}
     >
       <div className="entity-row-header" ref={setDragRef}>
-        <div className="entity-drag-handle" {...listeners} {...attributes}>
-          ⋮⋮
+        <div className="entity-row-left">
+          <div className="entity-drag-handle" {...listeners} {...attributes}>
+            ⋮⋮
+          </div>
+          {hasChildren && (
+            <button 
+              className={`entity-expand-btn ${isExpanded ? 'expanded' : ''}`}
+              onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
+            >
+              ▶
+            </button>
+          )}
+          {!hasChildren && <div className="entity-expand-spacer" />}
+          {entity.color && (
+            <div 
+              className="entity-color-bar" 
+              style={{ backgroundColor: entity.color }} 
+            />
+          )}
+          <span className={`entity-type-badge ${entity.type}`}>
+            {entity.type}
+          </span>
         </div>
-
-        {hasChildren && (
-          <button 
-            className={`entity-expand-btn ${isExpanded ? 'expanded' : ''}`}
-            onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
-          >
-            ▶
-          </button>
-        )}
-
-        {!hasChildren && <div style={{ width: 20 }} />}
-
-        {entity.color && (
-          <div 
-            className="entity-color-bar" 
-            style={{ backgroundColor: entity.color }} 
-          />
-        )}
-
-        <span className={`entity-type-badge ${entity.type}`}>
-          {entity.type}
-        </span>
 
         <div className="entity-info">
           <h3>{entity.name}</h3>
@@ -91,21 +88,21 @@ const EntityRow = ({
             {entity.status}
           </span>
 
-          {entity.health && entity.health !== 'on-track' && (
-            <span className={`entity-health ${entity.health}`} title={entity.health} />
-          )}
-
-          {entity.blockedBy && entity.blockedBy.length > 0 && (
-            <span className="entity-blockers">
-              🔗 {entity.blockedBy.length}
-            </span>
-          )}
-
-          {entity.wsjfScore !== undefined && (
-            <span className="entity-wsjf" title="WSJF Score">
-              ⚡ {entity.wsjfScore.toFixed(1)}
-            </span>
-          )}
+          <div className="entity-meta-optional">
+            {entity.health && entity.health !== 'on-track' && (
+              <span className={`entity-health ${entity.health}`} title={entity.health} />
+            )}
+            {entity.blockedBy && entity.blockedBy.length > 0 && (
+              <span className="entity-blockers">
+                🔗 {entity.blockedBy.length}
+              </span>
+            )}
+            {entity.wsjfScore !== undefined && (
+              <span className="entity-wsjf" title="WSJF Score">
+                ⚡ {entity.wsjfScore.toFixed(1)}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="entity-actions">
@@ -157,11 +154,9 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
   const navigate = useNavigate()
   const { 
     getHierarchyTree, 
-    moveInitiative, 
     moveEpic, 
     moveFeature,
     deleteTheme,
-    deleteInitiative,
     deleteEpic,
     deleteFeature
   } = usePortfolioStore()
@@ -205,16 +200,12 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
 
     // Validate drop: can only drop into parent type
     const validDrops = {
-      initiative: 'theme',
-      epic: 'initiative',
+      epic: 'theme',
       feature: 'epic',
     }
 
     if (validDrops[draggedType] === targetType) {
       switch (draggedType) {
-        case 'initiative':
-          moveInitiative(draggedId, targetId)
-          break
         case 'epic':
           moveEpic(draggedId, targetId)
           break
@@ -232,9 +223,6 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
       case 'theme':
         deleteTheme(id)
         break
-      case 'initiative':
-        deleteInitiative(id)
-        break
       case 'epic':
         deleteEpic(id)
         break
@@ -250,7 +238,7 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
     <EntityRow
       key={`feature-${feature.id}`}
       entity={feature}
-      level={3}
+      level={2}
       onEdit={onEdit}
       onDelete={handleDelete}
       onAddChild={onAddChild}
@@ -261,26 +249,13 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
     <EntityRow
       key={`epic-${epic.id}`}
       entity={epic}
-      level={2}
+      level={1}
       onEdit={onEdit}
       onDelete={handleDelete}
       onAddChild={onAddChild}
       onView={handleView}
     >
       {epic.children?.map(renderFeature)}
-    </EntityRow>
-  )
-
-  const renderInitiative = (initiative) => (
-    <EntityRow
-      key={`initiative-${initiative.id}`}
-      entity={initiative}
-      level={1}
-      onEdit={onEdit}
-      onDelete={handleDelete}
-      onAddChild={onAddChild}
-    >
-      {initiative.children?.map(renderEpic)}
     </EntityRow>
   )
 
@@ -293,7 +268,7 @@ const HierarchyTree = ({ onEdit, onAddChild }) => {
       onDelete={handleDelete}
       onAddChild={onAddChild}
     >
-      {theme.children?.map(renderInitiative)}
+      {theme.children?.map(renderEpic)}
     </EntityRow>
   )
 

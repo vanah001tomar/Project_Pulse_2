@@ -30,49 +30,10 @@ const defaultThemes = [
   },
 ]
 
-const defaultInitiatives = [
-  {
-    id: 1,
-    themeId: 1,
-    name: 'Digital Self-Service',
-    description: 'Enable customers to resolve issues independently',
-    status: STATUS.IN_PROGRESS,
-    startDate: '2026-01-15',
-    targetDate: '2026-06-30',
-    owner: 'Product Team',
-    createdAt: '2026-01-10',
-    updatedAt: '2026-01-15',
-  },
-  {
-    id: 2,
-    themeId: 1,
-    name: 'Personalization Engine',
-    description: 'Deliver tailored experiences based on user behavior',
-    status: STATUS.PLANNED,
-    startDate: '2026-04-01',
-    targetDate: '2026-09-30',
-    owner: 'Data Team',
-    createdAt: '2026-01-12',
-    updatedAt: '2026-01-12',
-  },
-  {
-    id: 3,
-    themeId: 2,
-    name: 'Process Automation',
-    description: 'Automate repetitive manual tasks',
-    status: STATUS.PLANNED,
-    startDate: '2026-03-01',
-    targetDate: '2026-08-31',
-    owner: 'Engineering',
-    createdAt: '2026-01-08',
-    updatedAt: '2026-01-08',
-  },
-]
-
 const defaultEpics = [
   {
     id: 1,
-    initiativeId: 1,
+    themeId: 1,
     name: 'Help Center Redesign',
     description: 'Modern knowledge base with improved search',
     status: STATUS.IN_PROGRESS,
@@ -89,7 +50,7 @@ const defaultEpics = [
   },
   {
     id: 2,
-    initiativeId: 1,
+    themeId: 1,
     name: 'Chatbot Integration',
     description: 'AI-powered support chatbot',
     status: STATUS.PLANNED,
@@ -106,7 +67,7 @@ const defaultEpics = [
   },
   {
     id: 3,
-    initiativeId: 2,
+    themeId: 1,
     name: 'Recommendation System',
     description: 'Product recommendations based on behavior',
     status: STATUS.PLANNED,
@@ -280,7 +241,6 @@ const usePortfolioStore = create(
     (set, get) => ({
       // State
       themes: defaultThemes,
-      initiatives: defaultInitiatives,
       epics: defaultEpics,
       features: defaultFeatures,
       activity: [],
@@ -318,15 +278,12 @@ const usePortfolioStore = create(
 
       deleteTheme: (id) => set((state) => {
         const theme = state.themes.find((t) => t.id === id)
-        // Get all initiatives under this theme
-        const initiativeIds = state.initiatives.filter((i) => i.themeId === id).map((i) => i.id)
-        // Get all epics under those initiatives
-        const epicIds = state.epics.filter((e) => initiativeIds.includes(e.initiativeId)).map((e) => e.id)
+        // Get all epics under this theme
+        const epicIds = state.epics.filter((e) => e.themeId === id).map((e) => e.id)
         
         return {
           themes: state.themes.filter((t) => t.id !== id),
-          initiatives: state.initiatives.filter((i) => i.themeId !== id),
-          epics: state.epics.filter((e) => !initiativeIds.includes(e.initiativeId)),
+          epics: state.epics.filter((e) => e.themeId !== id),
           features: state.features.filter((f) => !epicIds.includes(f.epicId)),
           activity: [{
             id: Date.now(),
@@ -336,57 +293,6 @@ const usePortfolioStore = create(
           }, ...state.activity].slice(0, 20),
         }
       }),
-
-      // ============ INITIATIVE ACTIONS ============
-      addInitiative: (initiative) => set((state) => {
-        const now = new Date().toISOString().split('T')[0]
-        const newInitiative = {
-          id: Date.now(),
-          status: STATUS.PLANNED,
-          createdAt: now,
-          updatedAt: now,
-          ...initiative,
-        }
-        return {
-          initiatives: [newInitiative, ...state.initiatives],
-          activity: [{
-            id: Date.now(),
-            text: `Initiative "${newInitiative.name}" created.`,
-            date: 'Just now',
-            entityType: 'initiative',
-            entityId: newInitiative.id,
-          }, ...state.activity].slice(0, 20),
-        }
-      }),
-
-      updateInitiative: (id, updates) => set((state) => ({
-        initiatives: state.initiatives.map((i) =>
-          i.id === id ? { ...i, ...updates, updatedAt: new Date().toISOString().split('T')[0] } : i
-        ),
-      })),
-
-      deleteInitiative: (id) => set((state) => {
-        const initiative = state.initiatives.find((i) => i.id === id)
-        const epicIds = state.epics.filter((e) => e.initiativeId === id).map((e) => e.id)
-        
-        return {
-          initiatives: state.initiatives.filter((i) => i.id !== id),
-          epics: state.epics.filter((e) => e.initiativeId !== id),
-          features: state.features.filter((f) => !epicIds.includes(f.epicId)),
-          activity: [{
-            id: Date.now(),
-            text: `Initiative "${initiative?.name}" was deleted.`,
-            date: 'Just now',
-            entityType: 'initiative',
-          }, ...state.activity].slice(0, 20),
-        }
-      }),
-
-      moveInitiative: (initiativeId, newThemeId) => set((state) => ({
-        initiatives: state.initiatives.map((i) =>
-          i.id === initiativeId ? { ...i, themeId: newThemeId, updatedAt: new Date().toISOString().split('T')[0] } : i
-        ),
-      })),
 
       // ============ EPIC ACTIONS ============
       addEpic: (epic) => set((state) => {
@@ -443,9 +349,9 @@ const usePortfolioStore = create(
         }
       }),
 
-      moveEpic: (epicId, newInitiativeId) => set((state) => ({
+      moveEpic: (epicId, newThemeId) => set((state) => ({
         epics: state.epics.map((e) =>
-          e.id === epicId ? { ...e, initiativeId: newInitiativeId, updatedAt: new Date().toISOString().split('T')[0] } : e
+          e.id === epicId ? { ...e, themeId: newThemeId, updatedAt: new Date().toISOString().split('T')[0] } : e
         ),
       })),
 
@@ -665,14 +571,9 @@ const usePortfolioStore = create(
 
       // ============ COMPUTED VALUES ============
       
-      // Get all initiatives for a theme
-      getInitiativesByTheme: (themeId) => {
-        return get().initiatives.filter((i) => i.themeId === themeId)
-      },
-
-      // Get all epics for an initiative
-      getEpicsByInitiative: (initiativeId) => {
-        return get().epics.filter((e) => e.initiativeId === initiativeId)
+      // Get all epics for a theme
+      getEpicsByTheme: (themeId) => {
+        return get().epics.filter((e) => e.themeId === themeId)
       },
 
       // Get all features for an epic
@@ -688,11 +589,6 @@ const usePortfolioStore = create(
       // Get epic by ID
       getEpicById: (id) => {
         return get().epics.find((e) => e.id === id)
-      },
-
-      // Get initiative by ID
-      getInitiativeById: (id) => {
-        return get().initiatives.find((i) => i.id === id)
       },
 
       // Get theme by ID
@@ -733,26 +629,15 @@ const usePortfolioStore = create(
         return Math.round((sum / features.length) * 100)
       },
 
-      // Calculate initiative progress (average of epics)
-      getInitiativeProgress: (initiativeId) => {
-        const epics = get().epics.filter((e) => e.initiativeId === initiativeId)
-        if (!epics.length) {
-          const initiative = get().initiatives.find((i) => i.id === initiativeId)
-          return Math.round((STATUS_WEIGHTS[initiative?.status] ?? 0) * 100)
-        }
-        const sum = epics.reduce((acc, e) => acc + get().getEpicProgress(e.id), 0)
-        return Math.round(sum / epics.length)
-      },
-
-      // Calculate theme progress (average of initiatives)
+      // Calculate theme progress (average of epics)
       getThemeProgress: (themeId) => {
-        const initiatives = get().initiatives.filter((i) => i.themeId === themeId)
-        if (!initiatives.length) {
+        const epics = get().epics.filter((e) => e.themeId === themeId)
+        if (!epics.length) {
           const theme = get().themes.find((t) => t.id === themeId)
           return Math.round((STATUS_WEIGHTS[theme?.status] ?? 0) * 100)
         }
-        const sum = initiatives.reduce((acc, i) => acc + get().getInitiativeProgress(i.id), 0)
-        return Math.round(sum / initiatives.length)
+        const sum = epics.reduce((acc, e) => acc + get().getEpicProgress(e.id), 0)
+        return Math.round(sum / epics.length)
       },
 
       // Get overall portfolio progress
@@ -780,11 +665,6 @@ const usePortfolioStore = create(
         switch (entityType) {
           case 'theme':
             progress = get().getThemeProgress(entityId)
-            break
-          case 'initiative':
-            progress = get().getInitiativeProgress(entityId)
-            const initiative = get().initiatives.find((i) => i.id === entityId)
-            targetDate = initiative?.targetDate
             break
           case 'epic':
             progress = get().getEpicProgress(entityId)
@@ -862,7 +742,6 @@ const usePortfolioStore = create(
       // Get hierarchy tree data
       getHierarchyTree: () => {
         const themes = get().themes
-        const initiatives = get().initiatives
         const epics = get().epics
         const features = get().features
 
@@ -870,26 +749,19 @@ const usePortfolioStore = create(
           ...theme,
           type: 'theme',
           progress: get().getThemeProgress(theme.id),
-          children: initiatives
-            .filter((i) => i.themeId === theme.id)
-            .map((initiative) => ({
-              ...initiative,
-              type: 'initiative',
-              progress: get().getInitiativeProgress(initiative.id),
-              children: epics
-                .filter((e) => e.initiativeId === initiative.id)
-                .map((epic) => ({
-                  ...epic,
-                  type: 'epic',
-                  progress: get().getEpicProgress(epic.id),
-                  children: features
-                    .filter((f) => f.epicId === epic.id)
-                    .map((feature) => ({
-                      ...feature,
-                      type: 'feature',
-                      progress: get().getFeatureProgress(feature.id),
-                      health: get().getEntityHealth('feature', feature.id),
-                    })),
+          children: epics
+            .filter((e) => e.themeId === theme.id)
+            .map((epic) => ({
+              ...epic,
+              type: 'epic',
+              progress: get().getEpicProgress(epic.id),
+              children: features
+                .filter((f) => f.epicId === epic.id)
+                .map((feature) => ({
+                  ...feature,
+                  type: 'feature',
+                  progress: get().getFeatureProgress(feature.id),
+                  health: get().getEntityHealth('feature', feature.id),
                 })),
             })),
         }))
@@ -897,7 +769,7 @@ const usePortfolioStore = create(
     }),
     {
       name: 'pp_portfolio',
-      version: 2, // Bump version to trigger migration
+      version: 3, // Bump version to trigger migration
       migrate: (persistedState, version) => {
         if (version < 2) {
           // Migrate: Add completedDate to Done features
@@ -908,6 +780,23 @@ const usePortfolioStore = create(
             }
             return f
           })
+        }
+        if (version < 3) {
+          // Migrate: Remove Initiative level - move epics to themes
+          if (persistedState.initiatives && persistedState.epics) {
+            // Map each epic's initiativeId to its themeId
+            persistedState.epics = persistedState.epics.map(epic => {
+              if (epic.initiativeId) {
+                const initiative = persistedState.initiatives.find(i => i.id === epic.initiativeId)
+                if (initiative) {
+                  return { ...epic, themeId: initiative.themeId }
+                }
+              }
+              return epic
+            })
+          }
+          // Remove initiatives array
+          delete persistedState.initiatives
         }
         return persistedState
       },

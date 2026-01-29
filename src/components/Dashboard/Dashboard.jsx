@@ -17,7 +17,7 @@ function Dashboard({ epicId, onBack }) {
   const features = usePortfolioStore((state) => state.features)
   const notes = usePortfolioStore((state) => state.notes)
   const suggestions = usePortfolioStore((state) => state.suggestions)
-  const initiatives = usePortfolioStore((state) => state.initiatives)
+  const themes = usePortfolioStore((state) => state.themes)
   const activity = usePortfolioStore((state) => state.activity)
   
   // Get actions from store
@@ -34,7 +34,7 @@ function Dashboard({ epicId, onBack }) {
   const epicFeatures = useMemo(() => activeEpic ? features.filter(f => f.epicId === activeEpic.id) : [], [activeEpic, features])
   const epicNotes = useMemo(() => activeEpic ? notes.filter(n => n.epicId === activeEpic.id) : [], [activeEpic, notes])
   const epicSuggestions = useMemo(() => activeEpic ? suggestions.filter(s => s.epicId === activeEpic.id) : [], [activeEpic, suggestions])
-  const parentInitiative = useMemo(() => activeEpic ? initiatives.find(i => i.id === activeEpic.initiativeId) : null, [activeEpic, initiatives])
+  const parentTheme = useMemo(() => activeEpic ? themes.find(t => t.id === activeEpic.themeId) : null, [activeEpic, themes])
 
   // Local UI state
   const [suggestionForm, setSuggestionForm] = useState({
@@ -274,7 +274,7 @@ function Dashboard({ epicId, onBack }) {
           )}
           <div>
             <h1>{activeEpic?.name || 'Epic Dashboard'}</h1>
-            <p>{parentInitiative?.name || 'Epic Detail View'}</p>
+            <p>{parentTheme?.name || 'Epic Detail View'}</p>
           </div>
         </div>
         <div className="topbar-search">

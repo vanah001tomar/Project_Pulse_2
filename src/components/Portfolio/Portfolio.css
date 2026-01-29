@@ -123,12 +123,26 @@
   background: rgba(34, 197, 94, 0.05);
 }
 
+/* Row header: grid so progress/status column is fixed width and aligns across all rows */
 .entity-row-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: 180px 1fr 380px 132px;
   align-items: center;
   padding: 14px 16px;
-  gap: 12px;
+  gap: 0 16px;
   cursor: pointer;
+}
+
+.entity-row-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.entity-expand-spacer {
+  width: 20px;
+  flex-shrink: 0;
 }
 
 .entity-drag-handle {
@@ -164,8 +178,8 @@
 }
 
 .entity-info {
-  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .entity-info h3 {
@@ -183,25 +197,31 @@
   text-overflow: ellipsis;
 }
 
+/* Meta section: fixed-width columns so progress bars and status align across all rows */
 .entity-meta {
-  display: flex;
+  display: grid;
+  grid-template-columns: 140px 100px 1fr;
   align-items: center;
-  gap: 12px;
+  gap: 12px 16px;
+  width: 100%;
+  min-width: 0;
 }
 
 .entity-progress {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 32px;
   align-items: center;
   gap: 8px;
-  min-width: 100px;
+  width: 100%;
+  min-width: 0;
 }
 
 .entity-progress-bar {
-  flex: 1;
   height: 6px;
   background: rgba(148, 163, 184, 0.2);
   border-radius: 3px;
   overflow: hidden;
+  min-width: 0;
 }
 
 .entity-progress-bar span {
@@ -216,8 +236,8 @@
   font-size: 12px;
   font-weight: 600;
   color: #64748b;
-  min-width: 36px;
   text-align: right;
+  flex-shrink: 0;
 }
 
 .entity-status {
@@ -226,6 +246,17 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
+  width: 100px;
+  text-align: center;
+  box-sizing: border-box;
+  justify-self: start;
+}
+
+.entity-meta-optional {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .entity-status.status-planned {
@@ -246,6 +277,7 @@
 .entity-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
   opacity: 0;
   transition: opacity 0.15s;
@@ -293,22 +325,17 @@
   font-size: 16px;
 }
 
-/* Initiative Row (level 1) */
+/* Epic Row (level 1) */
 .entity-row.level-1 {
   background: #fafbfc;
 }
 
-/* Epic Row (level 2) */
+/* Feature Row (level 2) */
 .entity-row.level-2 {
   background: #f8fafc;
 }
 
-/* Feature Row (level 3) */
-.entity-row.level-3 {
-  background: #f1f5f9;
-}
-
-.entity-row.level-3 .entity-info h3 {
+.entity-row.level-2 .entity-info h3 {
   font-size: 13px;
 }
 
@@ -327,10 +354,6 @@
   color: #6366f1;
 }
 
-.entity-type-badge.initiative {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-}
 
 .entity-type-badge.epic {
   background: rgba(245, 158, 11, 0.12);
@@ -658,7 +681,7 @@
   background: #162032;
 }
 
-[data-theme="dark"] .entity-row.level-3 {
+[data-theme="dark"] .entity-row.level-2 {
   background: #131c2e;
 }
 

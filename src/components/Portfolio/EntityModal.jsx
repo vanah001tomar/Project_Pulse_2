@@ -89,10 +89,8 @@ const EntityModal = ({
     const data = { ...formData }
     
     // Add parent ID based on entity type
-    if (entityType === 'initiative' && parentId) {
+    if (entityType === 'epic' && parentId) {
       data.themeId = parentId
-    } else if (entityType === 'epic' && parentId) {
-      data.initiativeId = parentId
     } else if (entityType === 'feature' && parentId) {
       data.epicId = parentId
     }

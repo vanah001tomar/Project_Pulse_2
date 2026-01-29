@@ -76,7 +76,6 @@ export const HEALTH_CONFIG = {
 // Entity types
 export const ENTITY_TYPES = {
   THEME: 'theme',
-  INITIATIVE: 'initiative',
   EPIC: 'epic',
   FEATURE: 'feature',
 }
@@ -84,7 +83,6 @@ export const ENTITY_TYPES = {
 // Entity type display names
 export const ENTITY_LABELS = {
   [ENTITY_TYPES.THEME]: 'Theme',
-  [ENTITY_TYPES.INITIATIVE]: 'Initiative',
   [ENTITY_TYPES.EPIC]: 'Epic',
   [ENTITY_TYPES.FEATURE]: 'Feature',
 }
@@ -92,7 +90,6 @@ export const ENTITY_LABELS = {
 // Entity type plural labels
 export const ENTITY_LABELS_PLURAL = {
   [ENTITY_TYPES.THEME]: 'Themes',
-  [ENTITY_TYPES.INITIATIVE]: 'Initiatives',
   [ENTITY_TYPES.EPIC]: 'Epics',
   [ENTITY_TYPES.FEATURE]: 'Features',
 }
@@ -100,7 +97,6 @@ export const ENTITY_LABELS_PLURAL = {
 // Entity hierarchy
 export const ENTITY_HIERARCHY = [
   ENTITY_TYPES.THEME,
-  ENTITY_TYPES.INITIATIVE,
   ENTITY_TYPES.EPIC,
   ENTITY_TYPES.FEATURE,
 ]

@@ -98,74 +98,6 @@ const TimelineBar = ({ entity, left, width, themeColor, onBarClick }) => {
   )
 }
 
-// Collapsible Initiative Group
-const InitiativeGroup = ({ 
-  initiative, 
-  epics, 
-  themeColor, 
-  timelineStart, 
-  timelineEnd,
-  defaultExpanded = true 
-}) => {
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded)
-  
-  const hasValidDates = initiative.startDate && initiative.targetDate
-  let position = { left: 0, width: 0 }
-  if (hasValidDates) {
-    position = getTimelinePosition(
-      initiative.startDate,
-      initiative.targetDate,
-      timelineStart,
-      timelineEnd
-    )
-  }
-
-  return (
-    <div className={`initiative-group ${isExpanded ? 'expanded' : 'collapsed'}`}>
-      {/* Initiative Row */}
-      <div className="roadmap-row initiative-row">
-        <div className="row-sidebar">
-          <button 
-            className="expand-toggle"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? '▼' : '▶'}
-          </button>
-          {themeColor && (
-            <div className="row-color" style={{ backgroundColor: themeColor }} />
-          )}
-          <div className="row-info">
-            <h4>{initiative.name}</h4>
-            <span className="row-meta">
-              Initiative · {epics.length} epic{epics.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-        </div>
-        <div className="row-timeline">
-          {hasValidDates && (
-            <TimelineBar
-              entity={{ ...initiative, type: 'initiative' }}
-              left={position.left}
-              width={position.width}
-              themeColor={themeColor}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Epics and Features */}
-      {isExpanded && epics.map(epic => (
-        <EpicGroup 
-          key={epic.id}
-          epic={epic}
-          themeColor={themeColor}
-          timelineStart={timelineStart}
-          timelineEnd={timelineEnd}
-        />
-      ))}
-    </div>
-  )
-}
 
 // Epic with its features
 const EpicGroup = ({ epic, themeColor, timelineStart, timelineEnd }) => {
@@ -279,16 +211,13 @@ const RoadmapView = () => {
   
   // Subscribe to actual state for reactivity
   const themes = usePortfolioStore((state) => state.themes)
-  const initiatives = usePortfolioStore((state) => state.initiatives)
   const epics = usePortfolioStore((state) => state.epics)
   const features = usePortfolioStore((state) => state.features)
-  const updateInitiative = usePortfolioStore((state) => state.updateInitiative)
   const updateEpic = usePortfolioStore((state) => state.updateEpic)
   const updateFeature = usePortfolioStore((state) => state.updateFeature)
-  const getInitiativeProgress = usePortfolioStore((state) => state.getInitiativeProgress)
   const getEpicProgress = usePortfolioStore((state) => state.getEpicProgress)
 
-  const [filter, setFilter] = useState('all') // 'all' | 'initiatives' | 'epics'
+  const [filter, setFilter] = useState('all') // 'all' | 'epics'
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -343,9 +272,6 @@ const RoadmapView = () => {
     }
 
     switch (entityData.type) {
-      case 'initiative':
-        updateInitiative(entityData.id, updates)
-        break
       case 'epic':
         updateEpic(entityData.id, updates)
         break
@@ -361,24 +287,17 @@ const RoadmapView = () => {
   const groupedData = useMemo(() => {
     return themes.map(theme => ({
       ...theme,
-      initiatives: initiatives
-        .filter(i => i.themeId === theme.id)
-        .map(initiative => ({
-          ...initiative,
-          progress: getInitiativeProgress(initiative.id),
-          epics: epics
-            .filter(e => e.initiativeId === initiative.id)
-            .map(epic => ({
-              ...epic,
-              progress: getEpicProgress(epic.id)
-            }))
+      epics: epics
+        .filter(e => e.themeId === theme.id)
+        .map(epic => ({
+          ...epic,
+          progress: getEpicProgress(epic.id)
         }))
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [themes, initiatives, epics, features, getInitiativeProgress, getEpicProgress])
+  }, [themes, epics, features, getEpicProgress])
 
   // Count total items
-  const totalInitiatives = initiatives.length
   const totalEpics = epics.length
 
   const navItems = [
@@ -395,7 +314,7 @@ const RoadmapView = () => {
         <div className="portfolio-topbar-left">
           <div>
             <h1>Roadmap</h1>
-            <p>{totalInitiatives} initiatives · {totalEpics} epics</p>
+            <p>{totalEpics} epics</p>
           </div>
         </div>
 
@@ -456,21 +375,15 @@ const RoadmapView = () => {
               >
                 All
               </button>
-              <button 
-                className={filter === 'initiatives' ? 'active' : ''}
-                onClick={() => setFilter('initiatives')}
-              >
-                Initiatives Only
-              </button>
             </div>
           </div>
         </div>
 
-        {groupedData.length === 0 || !groupedData.some(t => t.initiatives.length > 0) ? (
+        {groupedData.length === 0 || !groupedData.some(t => t.epics.length > 0) ? (
           <div className="roadmap-empty">
             <div className="empty-icon">📅</div>
             <h3>No items to display</h3>
-            <p>Add initiatives, epics, or features with start and target dates to see them here.</p>
+            <p>Add epics or features with start and target dates to see them here.</p>
           </div>
         ) : (
           <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
@@ -521,22 +434,20 @@ const RoadmapView = () => {
                 {/* Theme Groups */}
                 {groupedData.map(theme => (
                   <div key={theme.id} className="theme-group">
-                    {theme.initiatives.length > 0 && (
+                    {theme.epics.length > 0 && (
                       <div className="theme-label">
                         <div className="theme-color" style={{ backgroundColor: theme.color }} />
                         <span>{theme.name}</span>
                       </div>
                     )}
                     
-                    {theme.initiatives.map(initiative => (
-                      <InitiativeGroup
-                        key={initiative.id}
-                        initiative={initiative}
-                        epics={filter === 'initiatives' ? [] : initiative.epics}
+                    {theme.epics.map(epic => (
+                      <EpicGroup
+                        key={epic.id}
+                        epic={epic}
                         themeColor={theme.color}
                         timelineStart={timelineStart}
                         timelineEnd={timelineEnd}
-                        defaultExpanded={filter === 'all'}
                       />
                     ))}
                   </div>

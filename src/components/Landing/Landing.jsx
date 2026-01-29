@@ -140,7 +140,7 @@ function Landing() {
         <div className="pulse-structure-heading">
           <h2>Take your Project Pulse from plan to progress</h2>
           <p>
-            A unified view of milestones, capacity, and strategic initiatives,
+            A unified view of milestones, capacity, and strategic themes,
             modeled for how Project Pulse teams deliver.
           </p>
         </div>
@@ -205,8 +205,8 @@ function Landing() {
               <div className="pulse-tree-item">Vision</div>
               <div className="pulse-tree-item">Values</div>
               <div className="pulse-tree-item">North stars</div>
-              <div className="pulse-tree-item">Initiatives</div>
-              <div className="pulse-tree-item">Programs</div>
+              <div className="pulse-tree-item">Themes</div>
+              <div className="pulse-tree-item">Epics</div>
             </div>
           </div>
 
@@ -247,7 +247,7 @@ function Landing() {
           <span className="pill neutral">Portfolio</span>
           <h3>Align strategy to delivery</h3>
           <p>
-            Map initiatives to milestones and keep every team focused on the
+            Map themes to epics and keep every team focused on the
             outcomes that matter most.
           </p>
         </div>

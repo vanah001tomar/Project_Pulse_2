@@ -19,19 +19,19 @@ const RoleRouter = () => {
       primaryAction: { path: '/portfolio/roadmap', label: 'View Roadmap' },
       secondaryAction: { path: '/portfolio/progress', label: 'Check Progress' },
       quickActions: [
-        { icon: '🗓️', title: 'Roadmap', description: 'Timeline view of all initiatives', path: '/portfolio/roadmap' },
+        { icon: '🗓️', title: 'Roadmap', description: 'Timeline view of all epics', path: '/portfolio/roadmap' },
         { icon: '📈', title: 'Progress', description: 'Health and delivery metrics', path: '/portfolio/progress' },
         { icon: '🎯', title: 'Themes', description: 'Strategic outcome areas', path: '/portfolio' },
       ]
     },
     [ROLES.PRODUCT]: {
       label: 'Product',
-      description: 'Manage epics, prioritize backlog, and plan initiatives',
+      description: 'Manage epics, prioritize backlog, and plan features',
       icon: '🎯',
       primaryAction: { path: '/portfolio', label: 'View Hierarchy' },
       secondaryAction: { path: '/portfolio/priority', label: 'Prioritize' },
       quickActions: [
-        { icon: '🏗️', title: 'Hierarchy', description: 'Theme → Initiative → Epic → Feature', path: '/portfolio' },
+        { icon: '🏗️', title: 'Hierarchy', description: 'Theme → Epic → Feature', path: '/portfolio' },
         { icon: '⚡', title: 'Priority', description: 'WSJF scoring and backlog', path: '/portfolio/priority' },
         { icon: '🗓️', title: 'Roadmap', description: 'Timeline planning', path: '/portfolio/roadmap' },
       ]

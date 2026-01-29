@@ -32,7 +32,6 @@ const PortfolioView = () => {
 
   const { 
     addTheme, updateTheme,
-    addInitiative, updateInitiative,
     addEpic, updateEpic,
     addFeature, updateFeature,
     getOverallProgress
@@ -48,8 +47,7 @@ const PortfolioView = () => {
 
   const handleAddChild = (parentType, parentId) => {
     let childType = 'theme'
-    if (parentType === 'theme') childType = 'initiative'
-    else if (parentType === 'initiative') childType = 'epic'
+    if (parentType === 'theme') childType = 'epic'
     else if (parentType === 'epic') childType = 'feature'
 
     setModalState({
@@ -65,7 +63,7 @@ const PortfolioView = () => {
       isOpen: true,
       entityType: entity.type,
       entity,
-      parentId: entity.themeId || entity.initiativeId || entity.epicId || null
+      parentId: entity.themeId || entity.epicId || null
     })
   }
 
@@ -76,9 +74,6 @@ const PortfolioView = () => {
     switch (entityType) {
       case 'theme':
         isEditing ? updateTheme(entity.id, data) : addTheme(data)
-        break
-      case 'initiative':
-        isEditing ? updateInitiative(entity.id, data) : addInitiative(data)
         break
       case 'epic':
         isEditing ? updateEpic(entity.id, data) : addEpic(data)
