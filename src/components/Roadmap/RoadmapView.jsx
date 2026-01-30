@@ -305,6 +305,7 @@ const RoadmapView = () => {
     { path: '/portfolio/roadmap', label: 'Roadmap' },
     { path: '/portfolio/priority', label: 'Priority' },
     { path: '/portfolio/progress', label: 'Progress' },
+    { path: '/portfolio/help', label: 'Help' },
   ]
 
   return (

@@ -1,0 +1,144 @@
+.help-page {
+  gap: 24px;
+}
+
+.help-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.help-section {
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 22px 24px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.help-section h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #0f172a;
+}
+
+.help-section h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.help-section p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.help-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.help-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.help-fields span {
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #334155;
+  font-weight: 600;
+}
+
+.help-formula {
+  background: #eff6ff;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  color: #1d4ed8;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.help-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.help-role-card {
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 14px;
+  background: #f8fafc;
+}
+
+.help-role-card p {
+  margin: 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+[data-theme="dark"] .help-section {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .help-section h2,
+[data-theme="dark"] .help-section h3 {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .help-section p,
+[data-theme="dark"] .help-list {
+  color: #cbd5f5;
+}
+
+[data-theme="dark"] .help-fields span {
+  background: rgba(148, 163, 184, 0.15);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .help-formula {
+  background: rgba(37, 99, 235, 0.15);
+  color: #bfdbfe;
+}
+
+[data-theme="dark"] .help-pill {
+  background: rgba(37, 99, 235, 0.2);
+  color: #bfdbfe;
+}
+
+[data-theme="dark"] .help-role-card {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: rgba(148, 163, 184, 0.2);
+}

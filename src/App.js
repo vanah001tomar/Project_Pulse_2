@@ -8,6 +8,7 @@ import PriorityView from './components/Prioritization/PriorityView';
 import RoadmapView from './components/Roadmap/RoadmapView';
 import ProgressDashboard from './components/ProgressDashboard/ProgressDashboard';
 import RoleRouter from './components/RoleBasedView/RoleRouter';
+import HelpView from './components/Help/HelpView';
 import { useAuthStore, useThemeStore } from './store';
 
 // Epic Dashboard wrapper - extracts epicId from URL params
@@ -129,6 +130,7 @@ function App() {
             )
           }
         />
+        <Route path="/portfolio/help" element={<HelpView />} /> 
 
         {/* Legacy routes - redirect to portfolio */}
         <Route
@@ -139,6 +141,7 @@ function App() {
           path="/projects/:projectId"
           element={<Navigate to="/portfolio" replace />}
         />
+
 
         {/* Fallback route */}
         <Route path="*" element={<Navigate to="/" replace />} />
