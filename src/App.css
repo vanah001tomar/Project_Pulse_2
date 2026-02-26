@@ -22,6 +22,16 @@
   overflow: auto;
 }
 
+.app--dashboard::before,
+.app--dashboard::after {
+  display: none;
+}
+
+.app--auth::before,
+.app--auth::after {
+  display: none;
+}
+
 .app--landing {
   align-items: flex-start;
   justify-content: center;
@@ -55,16 +65,34 @@
     linear-gradient(135deg, #0f172a 0%, #111827 45%, #0b1220 100%);
 }
 
+.app--dark [data-theme="dark"] {
+  color: #e2e8f0;
+}
+
+.app--dark [data-theme="dark"] h1,
+.app--dark [data-theme="dark"] h2,
+.app--dark [data-theme="dark"] h3,
+.app--dark [data-theme="dark"] h4,
+.app--dark [data-theme="dark"] h5,
+.app--dark [data-theme="dark"] h6 {
+  color: #f1f5f9;
+}
+
+.app--dark [data-theme="dark"] p,
+.app--dark [data-theme="dark"] label {
+  color: #cbd5f5;
+}
+
 .app::before {
   content: '';
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: radial-gradient(circle at 50% 20%, rgba(15, 23, 42, 1), rgba(15, 23, 42, 0.2));
-  opacity: 0.8;
+  opacity: 0.45;
   pointer-events: none;
 }
 
@@ -75,7 +103,30 @@
   background:
     linear-gradient(120deg, rgba(139, 92, 246, 0.15) 0%, rgba(103, 232, 249, 0) 55%),
     repeating-linear-gradient(100deg, rgba(103, 232, 249, 0.12) 0 12px, rgba(103, 232, 249, 0) 12px 48px);
-  opacity: 0.8;
+  opacity: 0.4;
   transform: rotate(-4deg);
   pointer-events: none;
+}
+
+.app--light.app--dashboard::before {
+  opacity: 0.25;
+  filter: saturate(0.5);
+}
+
+.app--light.app--dashboard::after {
+  opacity: 0.2;
+}
+
+.app--dark.app--dashboard::before {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  opacity: 0.25;
+}
+
+.app--dark.app--dashboard::after {
+  background:
+    linear-gradient(120deg, rgba(56, 189, 248, 0.08) 0%, rgba(103, 232, 249, 0) 55%),
+    repeating-linear-gradient(100deg, rgba(56, 189, 248, 0.06) 0 12px, rgba(103, 232, 249, 0) 12px 48px);
+  opacity: 0.25;
 }

@@ -33,8 +33,8 @@ function Landing() {
           <span className="hero-kicker">Strategy Collection</span>
           <h1>Unlock strategy and planning for your enterprise</h1>
           <p>
-            Align teams, milestones, and feature ideas in one workspace built for
-            modern delivery leaders.
+            Align themes, epics, and features in one workspace built for modern
+            delivery leaders.
           </p>
           <div className="hero-cta">
             <Link to="/auth" className="primary-button">
@@ -50,8 +50,8 @@ function Landing() {
               <p className="stat-label">Faster delivery cycles</p>
             </div>
             <div>
-              <p className="stat-value">12</p>
-              <p className="stat-label">Milestones on track</p>
+              <p className="stat-value">18</p>
+              <p className="stat-label">Epics prioritized</p>
             </div>
             <div>
               <p className="stat-value">98%</p>
@@ -67,12 +67,12 @@ function Landing() {
             </div>
             <div className="visual-body">
               <div className="metric">
-                <span className="metric-label">Milestones</span>
-                <span className="metric-value">8 complete</span>
+                <span className="metric-label">Epics</span>
+                <span className="metric-value">8 active</span>
               </div>
               <div className="metric">
-                <span className="metric-label">Risks</span>
-                <span className="metric-value warning">1 at risk</span>
+                <span className="metric-label">Dependencies</span>
+                <span className="metric-value warning">3 blockers</span>
               </div>
               <div className="progress-track">
                 <span style={{ width: '78%' }} />
@@ -101,7 +101,7 @@ function Landing() {
           <h2>Explore the Strategy Collection</h2>
           <p>
             Project Pulse keeps leadership teams aligned with real-time
-            visibility, milestone timelines, and a place to capture product
+            visibility, roadmap timelines, and a place to capture product
             feedback.
           </p>
           <button type="button" className="link-button">
@@ -115,19 +115,19 @@ function Landing() {
           </div>
           <div className="section-card-body">
             <div className="bar-row">
-              <span>Milestones</span>
+              <span>Epics</span>
               <div className="bar">
                 <span style={{ width: '62%' }} />
               </div>
             </div>
             <div className="bar-row">
-              <span>Delivery</span>
+              <span>Roadmap</span>
               <div className="bar">
                 <span style={{ width: '84%' }} />
               </div>
             </div>
             <div className="bar-row">
-              <span>Feedback</span>
+              <span>Dependencies</span>
               <div className="bar">
                 <span style={{ width: '48%' }} />
               </div>
@@ -140,29 +140,29 @@ function Landing() {
         <div className="pulse-structure-heading">
           <h2>Take your Project Pulse from plan to progress</h2>
           <p>
-            A unified view of milestones, capacity, and strategic themes,
-            modeled for how Project Pulse teams deliver.
+            A unified view of themes, epics, and feature delivery, modeled for
+            how Project Pulse teams deliver.
           </p>
         </div>
         <div className="pulse-grid">
           <div className="pulse-card span-4">
-            <div className="pulse-card-title">Milestone health signals</div>
+            <div className="pulse-card-title">Delivery health signals</div>
             <div className="pulse-metrics">
               <div>
                 <p className="pulse-metric-value">65%</p>
-                <p className="pulse-metric-label">Discovery</p>
+                <p className="pulse-metric-label">Planned</p>
               </div>
               <div>
                 <p className="pulse-metric-value">64%</p>
-                <p className="pulse-metric-label">Build</p>
+                <p className="pulse-metric-label">In progress</p>
               </div>
               <div>
                 <p className="pulse-metric-value">46%</p>
-                <p className="pulse-metric-label">Launch</p>
+                <p className="pulse-metric-label">At risk</p>
               </div>
               <div>
                 <p className="pulse-metric-value">92%</p>
-                <p className="pulse-metric-label">Enablement</p>
+                <p className="pulse-metric-label">Done</p>
               </div>
             </div>
             <div className="pulse-progress">
@@ -171,15 +171,15 @@ function Landing() {
           </div>
 
           <div className="pulse-card span-2">
-            <div className="pulse-card-title">OKR hub</div>
+            <div className="pulse-card-title">Priority hub</div>
             <div className="pulse-tag-row">
-              <span className="pulse-pill neutral">2 off track</span>
-              <span className="pulse-pill warning">1 at risk</span>
-              <span className="pulse-pill success">6 on track</span>
-              <span className="pulse-pill info">8 completed</span>
+              <span className="pulse-pill neutral">WSJF ready</span>
+              <span className="pulse-pill warning">High impact</span>
+              <span className="pulse-pill success">Top 10</span>
+              <span className="pulse-pill info">Backlog</span>
             </div>
             <p className="pulse-card-note">
-              Roll up outcomes and delivery signals into one hub.
+              Rank epics and features with WSJF and focus on impact.
             </p>
           </div>
 
@@ -199,7 +199,7 @@ function Landing() {
           </div>
 
           <div className="pulse-card span-2">
-            <div className="pulse-card-title">Strategy room</div>
+            <div className="pulse-card-title">Strategy hierarchy</div>
             <div className="pulse-tree">
               <div className="pulse-tree-item">Mission</div>
               <div className="pulse-tree-item">Vision</div>
@@ -207,6 +207,7 @@ function Landing() {
               <div className="pulse-tree-item">North stars</div>
               <div className="pulse-tree-item">Themes</div>
               <div className="pulse-tree-item">Epics</div>
+              <div className="pulse-tree-item">Features</div>
             </div>
           </div>
 
@@ -272,13 +273,13 @@ function Landing() {
           <h2>Plans that flex with your teams</h2>
           <p>
             Build resilient roadmaps that adapt as priorities shift. See how
-            milestones, deliverables, and product ideas connect in one view.
+            epics, features, and dependencies connect in one view.
           </p>
           <ul className="checklist">
-            <li>Portfolio roadmaps with confidence scoring</li>
-            <li>Milestone timeline view with completion health</li>
-            <li>Feature suggestion intake and likes</li>
-            <li>Announcements for stakeholders</li>
+            <li>Portfolio roadmaps with epic and feature timelines</li>
+            <li>Priority scoring with WSJF insights</li>
+            <li>Dependency tracking across teams</li>
+            <li>Progress signals for delivery health</li>
           </ul>
           <Link to="/auth" className="primary-button">
             Start planning
@@ -322,8 +323,8 @@ function Landing() {
       <section className="testimonial-section">
         <div className="testimonial-card">
           <p className="quote">
-            “Project Pulse keeps our leadership team aligned. The milestone
-            timeline and notes feed replaced three separate spreadsheets.”
+            “Project Pulse keeps our leadership team aligned. The roadmap and
+            dependency views replaced three separate spreadsheets.”
           </p>
           <div>
             <p className="quote-author">Priya Shah</p>

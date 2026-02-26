@@ -1,6 +1,6 @@
 /* Roadmap View Styles */
 .roadmap-page {
-  width: 100%;
+  width: min(1400px, 100%);
   margin: 0 auto;
   padding: 36px 24px 80px;
   display: flex;

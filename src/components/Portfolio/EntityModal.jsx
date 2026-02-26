@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { STATUS, THEME_COLORS, ENTITY_LABELS } from '../../constants/statusFlow'
 import { calculateWSJF } from '../../utils/wsjfCalculations'
+import { toLocalDateString } from '../../utils/dateUtils'
 import './Portfolio.css'
 
 const EntityModal = ({ 
@@ -19,7 +20,7 @@ const EntityModal = ({
       description: '',
       status: STATUS.PLANNED,
       owner: '',
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: toLocalDateString(),
       targetDate: '',
     }
 
@@ -49,7 +50,7 @@ const EntityModal = ({
         description: '',
         status: STATUS.PLANNED,
         owner: '',
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: toLocalDateString(),
         targetDate: '',
       }
 

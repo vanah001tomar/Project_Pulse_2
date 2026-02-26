@@ -2,6 +2,28 @@
  * Date utilities for roadmap and timeline views
  */
 
+const padTwo = (value) => String(value).padStart(2, '0')
+
+export const toLocalDateString = (date = new Date()) => {
+  if (!date) return ''
+  const resolved = date instanceof Date ? date : new Date(date)
+  if (!Number.isFinite(resolved.getTime())) return ''
+  return `${resolved.getFullYear()}-${padTwo(resolved.getMonth() + 1)}-${padTwo(resolved.getDate())}`
+}
+
+export const parseDateInput = (value) => {
+  if (!value) return null
+  if (value instanceof Date) return value
+
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-').map(Number)
+    return new Date(year, month - 1, day)
+  }
+
+  const parsed = new Date(value)
+  return Number.isFinite(parsed.getTime()) ? parsed : null
+}
+
 /**
  * Format date for display
  * @param {string} dateString - ISO date string
@@ -10,7 +32,8 @@
  */
 export const formatDate = (dateString, format = 'short') => {
   if (!dateString) return ''
-  const date = new Date(dateString)
+  const date = parseDateInput(dateString)
+  if (!date) return ''
   
   switch (format) {
     case 'long':
@@ -118,8 +141,9 @@ export const getQuartersBetween = (startDate, endDate) => {
  * @returns {{left: number, width: number}} Position as percentages
  */
 export const getTimelinePosition = (startDate, endDate, timelineStart, timelineEnd) => {
-  const start = new Date(startDate)
-  const end = new Date(endDate)
+  const start = parseDateInput(startDate)
+  const end = parseDateInput(endDate)
+  if (!start || !end) return { left: 0, width: 0 }
   const totalDuration = timelineEnd - timelineStart
   
   const startOffset = Math.max(0, start - timelineStart)
@@ -186,7 +210,8 @@ export const getDefaultRoadmapRange = () => {
  */
 export const isPastDue = (dateString) => {
   if (!dateString) return false
-  const date = new Date(dateString)
+  const date = parseDateInput(dateString)
+  if (!date) return false
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   return date < today
@@ -199,7 +224,8 @@ export const isPastDue = (dateString) => {
  */
 export const getRelativeTime = (dateString) => {
   if (!dateString) return ''
-  const date = new Date(dateString)
+  const date = parseDateInput(dateString)
+  if (!date) return ''
   const now = new Date()
   const diffMs = date - now
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24))
@@ -216,6 +242,8 @@ export const getRelativeTime = (dateString) => {
 }
 
 const dateUtilsExports = {
+  toLocalDateString,
+  parseDateInput,
   formatDate,
   getQuarter,
   getMonthsBetween,

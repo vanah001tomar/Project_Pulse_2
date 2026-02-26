@@ -2,6 +2,8 @@
  * Progress calculation utilities for portfolio hierarchy
  */
 
+import { parseDateInput, toLocalDateString } from './dateUtils'
+
 const STATUS_WEIGHTS = {
   'Planned': 0,
   'In Progress': 0.5,
@@ -55,8 +57,9 @@ export const getWeightedProgress = (children) => {
 export const getExpectedProgress = (startDate, targetDate) => {
   if (!startDate || !targetDate) return 0
   
-  const start = new Date(startDate)
-  const end = new Date(targetDate)
+  const start = parseDateInput(startDate)
+  const end = parseDateInput(targetDate)
+  if (!start || !end) return 0
   const now = new Date()
   
   if (now < start) return 0
@@ -93,15 +96,16 @@ export const getHealthStatus = (actualProgress, expectedProgress, hasBlockers = 
  * @returns {Array} Array of {date, planned, actual} data points
  */
 export const getBurndownData = (features, startDate, endDate) => {
-  const start = new Date(startDate)
-  const end = new Date(endDate)
+  const start = parseDateInput(startDate)
+  const end = parseDateInput(endDate)
+  if (!start || !end) return []
   const totalFeatures = features.length
   
   const data = []
   const current = new Date(start)
   
   while (current <= end) {
-    const dateStr = current.toISOString().split('T')[0]
+    const dateStr = toLocalDateString(current)
     
     // Calculate planned (linear) progress
     const totalDays = (end - start) / (1000 * 60 * 60 * 24)
@@ -111,7 +115,8 @@ export const getBurndownData = (features, startDate, endDate) => {
     // Calculate actual remaining (features not done by this date)
     const actualRemaining = features.filter((f) => {
       if (f.status !== 'Done') return true
-      const completedDate = new Date(f.updatedAt || f.targetDate)
+      const completedDate = parseDateInput(f.updatedAt || f.targetDate)
+      if (!completedDate) return true
       return completedDate > current
     }).length
     

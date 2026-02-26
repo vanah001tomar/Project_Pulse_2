@@ -13,6 +13,8 @@ const PriorityView = () => {
   const { currentUser, logout } = useAuthStore()
   const { theme, toggleTheme } = useThemeStore()
   const { epics, features } = usePortfolioStore()
+  const loading = usePortfolioStore((state) => state.loading)
+  const error = usePortfolioStore((state) => state.error)
   const [showUserMenu, setShowUserMenu] = useState(false)
   const userMenuRef = useRef(null)
 
@@ -125,6 +127,12 @@ const PriorityView = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="priority-summary">
+          <p className="empty-state">{error}</p>
+        </div>
+      )}
+
       {/* Priority Summary */}
       <div className="priority-summary">
         <div className="priority-summary-card critical">
@@ -147,15 +155,21 @@ const PriorityView = () => {
 
       {/* Main Content */}
       <div className="priority-content">
-        <RankedBacklog 
-          items={items} 
-          entityType={entityType.slice(0, -1)} 
-          onItemClick={handleItemClick}
-        />
-        <PriorityHeatmap 
-          items={items} 
-          onCellClick={handleCellClick}
-        />
+        {loading.portfolio && items.length === 0 ? (
+          <p className="empty-state">Loading priorities...</p>
+        ) : (
+          <>
+            <RankedBacklog 
+              items={items} 
+              entityType={entityType.slice(0, -1)} 
+              onItemClick={handleItemClick}
+            />
+            <PriorityHeatmap 
+              items={items} 
+              onCellClick={handleCellClick}
+            />
+          </>
+        )}
       </div>
     </div>
   )

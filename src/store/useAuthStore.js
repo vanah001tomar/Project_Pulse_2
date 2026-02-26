@@ -12,10 +12,11 @@ const useAuthStore = create(
   persist(
     (set, get) => ({
       currentUser: null,
+      accessToken: null,
 
-      login: (user) => set({ currentUser: user }),
+      login: (user, accessToken = null) => set({ currentUser: user, accessToken }),
       
-      logout: () => set({ currentUser: null }),
+      logout: () => set({ currentUser: null, accessToken: null }),
 
       // For signup - stores user in users list
       users: [],

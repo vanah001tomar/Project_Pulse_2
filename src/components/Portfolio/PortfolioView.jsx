@@ -59,9 +59,13 @@ const PortfolioView = () => {
   }
 
   const handleEdit = (entity) => {
+    const inferredType = entity.type
+      || (entity.epicId ? 'feature' : null)
+      || (entity.themeId ? 'epic' : null)
+      || 'theme'
     setModalState({
       isOpen: true,
-      entityType: entity.type,
+      entityType: inferredType,
       entity,
       parentId: entity.themeId || entity.epicId || null
     })

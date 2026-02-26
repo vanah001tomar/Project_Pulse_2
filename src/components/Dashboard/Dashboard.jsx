@@ -28,6 +28,10 @@ function Dashboard({ epicId, onBack }) {
   const addSuggestion = usePortfolioStore((state) => state.addSuggestion)
   const toggleSuggestionLike = usePortfolioStore((state) => state.toggleSuggestionLike)
   const getEpicProgress = usePortfolioStore((state) => state.getEpicProgress)
+  const loadEpicDetails = usePortfolioStore((state) => state.loadEpicDetails)
+  const loading = usePortfolioStore((state) => state.loading)
+  const error = usePortfolioStore((state) => state.error)
+  const clearError = usePortfolioStore((state) => state.clearError)
 
   // Derive data from subscribed state - these will now properly react to changes
   const activeEpic = useMemo(() => epics.find(e => e.id === epicId) || epics[0], [epicId, epics])
@@ -75,6 +79,12 @@ function Dashboard({ epicId, onBack }) {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  useEffect(() => {
+    if (activeEpic?.id) {
+      loadEpicDetails(activeEpic.id)
+    }
+  }, [activeEpic?.id, loadEpicDetails])
 
   // Derived values
   const progressPercent = activeEpic ? getEpicProgress(activeEpic.id) : 0
@@ -260,7 +270,7 @@ function Dashboard({ epicId, onBack }) {
   }
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page" data-theme={theme}>
       <header className="dashboard-topbar">
         <div className="topbar-left">
           {onBack ? (
@@ -317,6 +327,21 @@ function Dashboard({ epicId, onBack }) {
         </div>
       </header>
 
+      {error && (
+        <section className="overview-card">
+          <p className="empty-state">{error}</p>
+          <button
+            className="primary-button"
+            onClick={() => {
+              clearError()
+              if (activeEpic?.id) loadEpicDetails(activeEpic.id)
+            }}
+          >
+            Retry
+          </button>
+        </section>
+      )}
+
       <section className="overview-card">
         <div className="overview-title">
           <h2>Epic Overview</h2>
@@ -351,7 +376,7 @@ function Dashboard({ epicId, onBack }) {
               {activeEpic?.description || 'No description available.'}
             </p>
             <div className="overview-meta">
-              <span>Owner: {activeEpic?.owner || 'Unassigned'}</span>
+              <span>Owner:  {activeEpic?.owner || 'Unassigned'}</span>
               <span>Target: {activeEpic?.targetDate || 'TBD'}</span>
             </div>
           </div>
@@ -408,11 +433,25 @@ function Dashboard({ epicId, onBack }) {
           </div>
         </div>
         <div className="milestone-cards">
-          {filteredFeatures.length === 0 ? (
+          {loading.portfolio && features.length === 0 ? (
+            <p className="empty-state">Loading features...</p>
+          ) : filteredFeatures.length === 0 ? (
             <p className="empty-state">No features yet. Create your first feature to get started.</p>
           ) : (
             filteredFeatures.map((feature) => (
-              <div key={feature.id} className="milestone-card">
+              <div
+                key={feature.id}
+                className="milestone-card milestone-card-clickable"
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(`/features/${feature.id}`)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    navigate(`/features/${feature.id}`)
+                  }
+                }}
+              >
                 <div className="milestone-card-top">
                   <div>
                     <h3>{feature.name}</h3>
@@ -432,7 +471,10 @@ function Dashboard({ epicId, onBack }) {
                     <button
                       type="button"
                       className="icon-button-small"
-                      onClick={() => openFeatureModal(feature)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        openFeatureModal(feature)
+                      }}
                       title="Edit feature"
                     >
                       ✏️
@@ -440,7 +482,10 @@ function Dashboard({ epicId, onBack }) {
                     <button
                       type="button"
                       className="icon-button-small danger"
-                      onClick={() => handleDeleteFeature(feature.id)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        handleDeleteFeature(feature.id)
+                      }}
                       title="Delete feature"
                     >
                       🗑️
@@ -524,7 +569,9 @@ function Dashboard({ epicId, onBack }) {
               </div>
             </div>
             <div className="suggestion-list">
-              {epicSuggestions.length === 0 ? (
+              {loading.suggestions ? (
+                <p className="empty-state">Loading suggestions...</p>
+              ) : epicSuggestions.length === 0 ? (
                 <p className="empty-state">No suggestions yet.</p>
               ) : (
                 epicSuggestions.map((suggestion) => (
@@ -578,7 +625,11 @@ function Dashboard({ epicId, onBack }) {
           </div>
         </div>
         <div className="activity-list-card">
-          {activity.map((item) => {
+          {loading.activity ? (
+            <p className="empty-state">Loading activity...</p>
+          ) : activity.length === 0 ? (
+            <p className="empty-state">No activity yet.</p>
+          ) : activity.map((item) => {
             const text = item.text || ''
             let type = 'note'
             if (text.toLowerCase().includes('milestone')) type = 'milestone'
@@ -675,7 +726,9 @@ function Dashboard({ epicId, onBack }) {
               </div>
             </div>
             <div className="notes-list">
-              {epicNotes.length === 0 ? (
+              {loading.notes ? (
+                <p className="empty-state">Loading notes...</p>
+              ) : epicNotes.length === 0 ? (
                 <p className="empty-state">No notes yet.</p>
               ) : (
                 epicNotes.map((note) => (

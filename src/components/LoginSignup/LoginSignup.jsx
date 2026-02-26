@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store'
+import { request } from '../../services/apiClient'
 import './LoginSignup.css'
 
 import user_icon from '../Assets/person.png'
@@ -9,7 +10,7 @@ import password_icon from '../Assets/password.png'
 
 function LoginSignup() {
   const navigate = useNavigate()
-  const { login, users, addUser } = useAuthStore()
+  const { login } = useAuthStore()
   
   const [action, setAction] = useState('Sign Up')
   const [formValues, setFormValues] = useState({
@@ -39,7 +40,7 @@ function LoginSignup() {
 
   const validateEmail = (value) => /\S+@\S+\.\S+/.test(value)
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
     const name = formValues.name.trim()
     const email = formValues.email.trim().toLowerCase()
     const password = formValues.password.trim()
@@ -56,38 +57,37 @@ function LoginSignup() {
       return
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       setMessageType('error')
-      setMessage('Password should be at least 6 characters long.')
+      setMessage('Password should be at least 8 characters long.')
       return
     }
 
-    const existingUser = users.find((user) => user.email === email)
-    if (existingUser) {
+    try {
+      const data = await request('/auth/signup', {
+        method: 'POST',
+        body: { name, email, password },
+      })
+
+      login(
+        {
+          id: data.user.id,
+          name: data.user.name,
+          email: data.user.email,
+          role: data.user.role?.toLowerCase() || 'user',
+        },
+        data.accessToken || null
+      )
+      setMessageType('success')
+      setMessage(`Welcome, ${data.user.name}!`)
+      navigate('/portfolio')
+    } catch (error) {
       setMessageType('error')
-      setMessage('An account with this email already exists.')
-      return
+      setMessage(error.message || 'Signup failed. Please try again.')
     }
-
-    const newUser = {
-      id: Date.now(),
-      name,
-      email,
-      password,
-    }
-
-    addUser(newUser)
-    setMessageType('success')
-    setMessage('Signup successful! Please log in with your new account.')
-    setFormValues({
-      name: '',
-      email: '',
-      password: '',
-    })
-    setAction('Login')
   }
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const email = formValues.email.trim().toLowerCase()
     const password = formValues.password.trim()
 
@@ -97,20 +97,28 @@ function LoginSignup() {
       return
     }
 
-    const matchedUser = users.find(
-      (user) => user.email === email && user.password === password
-    )
+    try {
+      const data = await request('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+      })
 
-    if (!matchedUser) {
+      login(
+        {
+          id: data.user.id,
+          name: data.user.name,
+          email: data.user.email,
+          role: data.user.role?.toLowerCase() || 'user',
+        },
+        data.accessToken || null
+      )
+      setMessageType('success')
+      setMessage(`Welcome back, ${data.user.name}!`)
+      navigate('/portfolio')
+    } catch (error) {
       setMessageType('error')
-      setMessage('Invalid credentials. Please try again.')
-      return
+      setMessage(error.message || 'Invalid credentials. Please try again.')
     }
-
-    login({ name: matchedUser.name, email: matchedUser.email })
-    setMessageType('success')
-    setMessage(`Welcome back, ${matchedUser.name}!`)
-    navigate('/portfolio')
   }
 
   const handlePrimaryAction = () => {

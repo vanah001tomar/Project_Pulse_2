@@ -433,6 +433,16 @@
   background: #ffffff;
 }
 
+.milestone-card-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.milestone-card-clickable:hover {
+  border-color: rgba(37, 99, 235, 0.35);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
 .milestone-card-top {
   display: flex;
   align-items: flex-start;
@@ -750,6 +760,13 @@
   font-size: 13px;
   color: #94a3b8;
 }
+.overview-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #64748b;
+}
 
 .primary-button {
   border: none;
@@ -1030,6 +1047,100 @@
   color: #0f172a;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Dark mode support */
+[data-theme="dark"] .dashboard-page {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .topbar-search {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #cbd5f5;
+}
+
+[data-theme="dark"] .topbar-search input {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .icon-button {
+  background: #0f172a;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.35);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .overview-card,
+[data-theme="dark"] .milestones-section,
+[data-theme="dark"] .deliverables-section,
+[data-theme="dark"] .suggestions-section,
+[data-theme="dark"] .activity-section,
+[data-theme="dark"] .notes-section {
+  background: #1b2433;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+[data-theme="dark"] .metric-card,
+[data-theme="dark"] .overview-description,
+[data-theme="dark"] .filter-pill-group,
+[data-theme="dark"] .milestone-card,
+[data-theme="dark"] .deliverable-group,
+[data-theme="dark"] .suggestion-form-card,
+[data-theme="dark"] .suggestions-list-card,
+[data-theme="dark"] .suggestion-card,
+[data-theme="dark"] .activity-item,
+[data-theme="dark"] .notes-editor-card,
+[data-theme="dark"] .notes-preview-card,
+[data-theme="dark"] .notes-preview {
+  background: #101827;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dark"] .overview-description p,
+[data-theme="dark"] .section-header-row p,
+[data-theme="dark"] .milestone-card-top p,
+[data-theme="dark"] .milestone-description,
+[data-theme="dark"] .suggestion-detail,
+[data-theme="dark"] .activity-item p,
+[data-theme="dark"] .notes-preview-body {
+  color: #cbd5f5;
+}
+
+[data-theme="dark"] .metric-card span,
+[data-theme="dark"] .milestone-sort,
+[data-theme="dark"] .suggestions-header span,
+[data-theme="dark"] .suggestion-date,
+[data-theme="dark"] .notes-hint {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .milestone-progress-bar,
+[data-theme="dark"] .deliverable-group-progress {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+[data-theme="dark"] .progress-ring-circle span {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .dashboard-modal-card {
+  background: #1b2433;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .dashboard-modal-form input,
+[data-theme="dark"] .dashboard-modal-form textarea,
+[data-theme="dark"] .dashboard-modal-form select {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .dashboard-modal-secondary {
+  background: #0f172a;
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 @media (max-width: 960px) {

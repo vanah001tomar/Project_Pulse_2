@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { getRelativeTime, toLocalDateString } from '../utils/dateUtils'
+import portfolioApi from '../services/portfolioApi'
 
 // Status flow constants
 const STATUS = {
@@ -8,175 +10,86 @@ const STATUS = {
   DONE: 'Done',
 }
 
-// Default sample data
-const defaultThemes = [
-  {
-    id: 1,
-    name: 'Customer Experience',
-    description: 'Improve end-to-end customer journey and satisfaction',
-    status: STATUS.IN_PROGRESS,
-    color: '#6366f1',
-    createdAt: '2026-01-01',
-    updatedAt: '2026-01-15',
-  },
-  {
-    id: 2,
-    name: 'Operational Excellence',
-    description: 'Streamline internal processes and reduce costs',
-    status: STATUS.PLANNED,
-    color: '#10b981',
-    createdAt: '2026-01-05',
-    updatedAt: '2026-01-10',
-  },
-]
+const formatDisplayDate = (value) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return ''
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
 
-const defaultEpics = [
-  {
-    id: 1,
-    themeId: 1,
-    name: 'Help Center Redesign',
-    description: 'Modern knowledge base with improved search',
-    status: STATUS.IN_PROGRESS,
-    startDate: '2026-01-15',
-    targetDate: '2026-03-15',
-    owner: 'UX Team',
-    businessValue: 8,
-    timeCriticality: 7,
-    riskReduction: 5,
-    effort: 5,
-    wsjfScore: 4.0,
-    createdAt: '2026-01-10',
-    updatedAt: '2026-01-20',
-  },
-  {
-    id: 2,
-    themeId: 1,
-    name: 'Chatbot Integration',
-    description: 'AI-powered support chatbot',
-    status: STATUS.PLANNED,
-    startDate: '2026-02-01',
-    targetDate: '2026-04-30',
-    owner: 'AI Team',
-    businessValue: 9,
-    timeCriticality: 6,
-    riskReduction: 4,
-    effort: 8,
-    wsjfScore: 2.375,
-    createdAt: '2026-01-12',
-    updatedAt: '2026-01-12',
-  },
-  {
-    id: 3,
-    themeId: 1,
-    name: 'Recommendation System',
-    description: 'Product recommendations based on behavior',
-    status: STATUS.PLANNED,
-    startDate: '2026-04-01',
-    targetDate: '2026-06-30',
-    owner: 'Data Science',
-    businessValue: 9,
-    timeCriticality: 5,
-    riskReduction: 3,
-    effort: 7,
-    wsjfScore: 2.43,
-    createdAt: '2026-01-15',
-    updatedAt: '2026-01-15',
-  },
-]
+const toNumber = (value, fallback = 0) => {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
 
-const defaultFeatures = [
-  {
-    id: 1,
-    epicId: 1,
-    name: 'Search improvements',
-    description: 'Enhanced search with filters and suggestions',
-    status: STATUS.DONE,
-    startDate: '2026-01-15',
-    targetDate: '2026-02-01',
-    completedDate: '2026-01-28', // Completed on time
-    owner: 'Dev Team A',
-    businessValue: 7,
-    timeCriticality: 8,
-    riskReduction: 3,
-    effort: 3,
-    wsjfScore: 6.0,
-    blockedBy: [],
-    createdAt: '2026-01-10',
-    updatedAt: '2026-02-01',
-  },
-  {
-    id: 2,
-    epicId: 1,
-    name: 'Article rating system',
-    description: 'Allow users to rate help articles',
-    status: STATUS.IN_PROGRESS,
-    startDate: '2026-02-01',
-    targetDate: '2026-02-15',
-    owner: 'Dev Team A',
-    businessValue: 5,
-    timeCriticality: 4,
-    riskReduction: 2,
-    effort: 2,
-    wsjfScore: 5.5,
-    blockedBy: [1],
-    createdAt: '2026-01-15',
-    updatedAt: '2026-02-05',
-  },
-  {
-    id: 3,
-    epicId: 1,
-    name: 'Mobile responsive design',
-    description: 'Optimize help center for mobile devices',
-    status: STATUS.PLANNED,
-    startDate: '2026-02-15',
-    targetDate: '2026-03-15',
-    owner: 'Dev Team B',
-    businessValue: 6,
-    timeCriticality: 5,
-    riskReduction: 2,
-    effort: 4,
-    wsjfScore: 3.25,
-    blockedBy: [],
-    createdAt: '2026-01-18',
-    updatedAt: '2026-01-18',
-  },
-  {
-    id: 4,
-    epicId: 2,
-    name: 'Bot conversation flow',
-    description: 'Design and implement conversation trees',
-    status: STATUS.PLANNED,
-    startDate: '2026-02-01',
-    targetDate: '2026-03-01',
-    owner: 'AI Team',
-    businessValue: 8,
-    timeCriticality: 6,
-    riskReduction: 3,
-    effort: 5,
-    wsjfScore: 3.4,
-    blockedBy: [],
-    createdAt: '2026-01-20',
-    updatedAt: '2026-01-20',
-  },
-  {
-    id: 5,
-    epicId: 2,
-    name: 'Live agent handoff',
-    description: 'Seamless transfer from bot to human agent',
-    status: STATUS.PLANNED,
-    startDate: '2026-03-01',
-    targetDate: '2026-04-15',
-    owner: 'AI Team',
-    businessValue: 7,
-    timeCriticality: 5,
-    riskReduction: 4,
-    effort: 6,
-    wsjfScore: 2.67,
-    blockedBy: [4],
-    createdAt: '2026-01-22',
-    updatedAt: '2026-01-22',
-  },
-]
+const normalizeTheme = (theme) => ({
+  ...theme,
+  name: theme.name || theme.title || '',
+  status: theme.status || STATUS.PLANNED,
+  description: theme.description || '',
+  color: theme.color || '#6366f1',
+})
+
+const normalizeEpic = (epic) => ({
+  ...epic,
+  name: epic.name || epic.title || '',
+  status: epic.status || STATUS.PLANNED,
+  description: epic.description || '',
+  owner: epic.owner || '',
+  startDate: epic.startDate || '',
+  targetDate: epic.targetDate || '',
+  businessValue: toNumber(epic.businessValue, 5),
+  timeCriticality: toNumber(epic.timeCriticality, 5),
+  riskReduction: toNumber(epic.riskReduction, 5),
+  effort: toNumber(epic.effort, 5),
+  wsjfScore: toNumber(epic.wsjfScore, calculateWSJF(epic)),
+})
+
+const normalizeFeature = (feature) => ({
+  ...feature,
+  name: feature.name || feature.title || '',
+  status: feature.status || STATUS.PLANNED,
+  description: feature.description || '',
+  owner: feature.owner || '',
+  startDate: feature.startDate || '',
+  targetDate: feature.targetDate || '',
+  completedDate: feature.completedDate || null,
+  businessValue: toNumber(feature.businessValue, 5),
+  timeCriticality: toNumber(feature.timeCriticality, 5),
+  riskReduction: toNumber(feature.riskReduction, 5),
+  effort: toNumber(feature.effort, 3),
+  wsjfScore: toNumber(feature.wsjfScore, calculateWSJF(feature)),
+  blockedBy: Array.isArray(feature.blockedBy) ? feature.blockedBy : [],
+})
+
+const normalizeNote = (note) => ({
+  ...note,
+  detail: note.detail || '',
+  category: note.category || 'Note',
+  createdAt: formatDisplayDate(note.createdAt),
+})
+
+const normalizeSuggestion = (suggestion) => ({
+  ...suggestion,
+  detail: suggestion.detail || '',
+  category: suggestion.category || 'Other',
+  likeCount: toNumber(suggestion.likeCount, 0),
+  liked: Boolean(suggestion.liked),
+  createdAt: formatDisplayDate(suggestion.createdAt),
+})
+
+const normalizeActivity = (activity) => ({
+  id: activity.id,
+  epicId: activity.epicId,
+  entityType: activity.entityType,
+  entityId: activity.entityId,
+  text: activity.message || activity.text || '',
+  date: activity.occurredAt ? getRelativeTime(activity.occurredAt) : activity.date || 'Just now',
+})
 
 // Helper to calculate WSJF score
 const calculateWSJF = (entity) => {
@@ -192,313 +105,451 @@ const STATUS_WEIGHTS = {
   [STATUS.DONE]: 1,
 }
 
-// Default notes (attached to epics)
-const defaultNotes = [
-  {
-    id: 301,
-    epicId: 1,
-    title: 'Kickoff recap',
-    detail: 'Stakeholders aligned on scope, metrics, and launch readiness.',
-    category: 'Announcement',
-    createdAt: 'Jan 15, 2026',
-  },
-  {
-    id: 302,
-    epicId: 1,
-    title: 'Risk log updated',
-    detail: 'Dependency on vendor API moved to tracking with weekly check-ins.',
-    category: 'Note',
-    createdAt: 'Jan 18, 2026',
-  },
-]
-
-// Default suggestions (attached to epics)
-const defaultSuggestions = [
-  {
-    id: 401,
-    epicId: 1,
-    title: 'Add keyboard shortcuts',
-    detail: 'Power users would benefit from keyboard navigation for common actions.',
-    category: 'Enhancement',
-    likeCount: 5,
-    liked: false,
-    createdAt: 'Jan 20, 2026',
-  },
-  {
-    id: 402,
-    epicId: 1,
-    title: 'Dark mode support',
-    detail: 'Many users prefer dark mode for reduced eye strain.',
-    category: 'Feature',
-    likeCount: 12,
-    liked: true,
-    createdAt: 'Jan 22, 2026',
-  },
-]
+const buildLocalActivity = ({ epicId, entityType, entityId, message }) => ({
+  id: Date.now(),
+  epicId,
+  entityType,
+  entityId,
+  text: message,
+  date: 'Just now',
+})
 
 const usePortfolioStore = create(
   persist(
     (set, get) => ({
       // State
-      themes: defaultThemes,
-      epics: defaultEpics,
-      features: defaultFeatures,
+      themes: [],
+      epics: [],
+      features: [],
       activity: [],
-      notes: defaultNotes,
-      suggestions: defaultSuggestions,
+      activityEpicId: null,
+      notes: [],
+      suggestions: [],
+      loading: {
+        portfolio: false,
+        notes: false,
+        suggestions: false,
+        activity: false,
+        saving: false,
+      },
+      error: null,
+      isPortfolioLoaded: false,
+
+      clearError: () => set({ error: null }),
+
+      loadPortfolio: async () => {
+        if (get().loading.portfolio) return
+        set((state) => ({
+          loading: { ...state.loading, portfolio: true },
+          error: null,
+        }))
+        try {
+          const themes = await portfolioApi.listThemes()
+          const normalizedThemes = (themes || []).map(normalizeTheme)
+
+          const epicGroups = await Promise.all(
+            normalizedThemes.map((theme) => portfolioApi.listEpics(theme.id))
+          )
+          const epics = epicGroups.flat()
+          const normalizedEpics = (epics || []).map(normalizeEpic)
+
+          const featureGroups = await Promise.all(
+            normalizedEpics.map((epic) => portfolioApi.listFeatures(epic.id))
+          )
+          const features = featureGroups.flat()
+
+          set((state) => ({
+            themes: normalizedThemes,
+            epics: normalizedEpics,
+            features: (features || []).map(normalizeFeature),
+            loading: { ...state.loading, portfolio: false },
+            isPortfolioLoaded: true,
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, portfolio: false },
+            error: error?.message || 'Unable to load portfolio data.',
+          }))
+        }
+      },
+
+      loadEpicDetails: async (epicId) => {
+        const epic = get().epics.find((item) => item.id === epicId)
+        if (!epic) return
+        set((state) => ({
+          loading: {
+            ...state.loading,
+            notes: true,
+            suggestions: true,
+            activity: true,
+          },
+          error: null,
+        }))
+        try {
+          const [notes, suggestions, activity] = await Promise.all([
+            portfolioApi.listNotes(epic.themeId, epic.id),
+            portfolioApi.listSuggestions(epic.themeId, epic.id),
+            portfolioApi.listActivity(epic.themeId, epic.id),
+          ])
+
+          set((state) => ({
+            notes: [
+              ...state.notes.filter((note) => note.epicId !== epic.id),
+              ...(notes || []).map(normalizeNote),
+            ],
+            suggestions: [
+              ...state.suggestions.filter((suggestion) => suggestion.epicId !== epic.id),
+              ...(suggestions || []).map(normalizeSuggestion),
+            ],
+            activity: (activity || []).map(normalizeActivity),
+            activityEpicId: epic.id,
+            loading: {
+              ...state.loading,
+              notes: false,
+              suggestions: false,
+              activity: false,
+            },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: {
+              ...state.loading,
+              notes: false,
+              suggestions: false,
+              activity: false,
+            },
+            error: error?.message || 'Unable to load epic details.',
+          }))
+        }
+      },
 
       // ============ THEME ACTIONS ============
-      addTheme: (theme) => set((state) => {
-        const now = new Date().toISOString().split('T')[0]
-        const newTheme = {
-          id: Date.now(),
-          status: STATUS.PLANNED,
-          color: '#6366f1',
-          createdAt: now,
-          updatedAt: now,
-          ...theme,
+      addTheme: async (theme) => {
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const created = await portfolioApi.createTheme(theme)
+          const normalized = normalizeTheme(created)
+          set((state) => ({
+            themes: [normalized, ...state.themes],
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to create theme.',
+          }))
         }
-        return {
-          themes: [newTheme, ...state.themes],
-          activity: [{
-            id: Date.now(),
-            text: `Theme "${newTheme.name}" created.`,
-            date: 'Just now',
-            entityType: 'theme',
-            entityId: newTheme.id,
-          }, ...state.activity].slice(0, 20),
-        }
-      }),
+      },
 
-      updateTheme: (id, updates) => set((state) => ({
-        themes: state.themes.map((t) =>
-          t.id === id ? { ...t, ...updates, updatedAt: new Date().toISOString().split('T')[0] } : t
-        ),
-      })),
-
-      deleteTheme: (id) => set((state) => {
-        const theme = state.themes.find((t) => t.id === id)
-        // Get all epics under this theme
-        const epicIds = state.epics.filter((e) => e.themeId === id).map((e) => e.id)
-        
-        return {
-          themes: state.themes.filter((t) => t.id !== id),
-          epics: state.epics.filter((e) => e.themeId !== id),
-          features: state.features.filter((f) => !epicIds.includes(f.epicId)),
-          activity: [{
-            id: Date.now(),
-            text: `Theme "${theme?.name}" was deleted.`,
-            date: 'Just now',
-            entityType: 'theme',
-          }, ...state.activity].slice(0, 20),
+      updateTheme: async (id, updates) => {
+        const previous = get().themes.find((theme) => theme.id === id)
+        if (!previous) return
+        const optimistic = normalizeTheme({ ...previous, ...updates })
+        set((state) => ({
+          themes: state.themes.map((theme) => (theme.id === id ? optimistic : theme)),
+          error: null,
+        }))
+        try {
+          const updated = await portfolioApi.updateTheme(id, updates)
+          const normalized = normalizeTheme(updated)
+          set((state) => ({
+            themes: state.themes.map((theme) => (theme.id === id ? normalized : theme)),
+          }))
+        } catch (error) {
+          set((state) => ({
+            themes: state.themes.map((theme) => (theme.id === id ? previous : theme)),
+            error: error?.message || 'Unable to update theme.',
+          }))
         }
-      }),
+      },
+
+      deleteTheme: async (id) => {
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          await portfolioApi.deleteTheme(id)
+          set((state) => {
+            const epicIds = state.epics.filter((epic) => epic.themeId === id).map((epic) => epic.id)
+            return {
+              themes: state.themes.filter((theme) => theme.id !== id),
+              epics: state.epics.filter((epic) => epic.themeId !== id),
+              features: state.features.filter((feature) => !epicIds.includes(feature.epicId)),
+              loading: { ...state.loading, saving: false },
+            }
+          })
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to delete theme.',
+          }))
+        }
+      },
 
       // ============ EPIC ACTIONS ============
-      addEpic: (epic) => set((state) => {
-        const now = new Date().toISOString().split('T')[0]
-        const wsjfScore = calculateWSJF(epic)
-        const newEpic = {
-          id: Date.now(),
-          status: STATUS.PLANNED,
-          businessValue: 5,
-          timeCriticality: 5,
-          riskReduction: 5,
-          effort: 5,
-          createdAt: now,
-          updatedAt: now,
-          ...epic,
-          wsjfScore,
+      addEpic: async (epic) => {
+        const { themeId, wsjfScore, createdAt, updatedAt, ...payload } = epic || {}
+        if (!themeId) {
+          set({ error: 'Theme is required to create an epic.' })
+          return
         }
-        return {
-          epics: [newEpic, ...state.epics],
-          activity: [{
-            id: Date.now(),
-            text: `Epic "${newEpic.name}" created.`,
-            date: 'Just now',
-            entityType: 'epic',
-            entityId: newEpic.id,
-          }, ...state.activity].slice(0, 20),
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const created = await portfolioApi.createEpic(themeId, payload)
+          const normalized = normalizeEpic(created)
+          set((state) => ({
+            epics: [normalized, ...state.epics],
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to create epic.',
+          }))
         }
-      }),
+      },
 
-      updateEpic: (id, updates) => set((state) => ({
-        epics: state.epics.map((e) => {
-          if (e.id !== id) return e
-          const updated = { ...e, ...updates, updatedAt: new Date().toISOString().split('T')[0] }
-          // Recalculate WSJF if any relevant field changed
-          if (updates.businessValue !== undefined || updates.timeCriticality !== undefined || 
-              updates.riskReduction !== undefined || updates.effort !== undefined) {
-            updated.wsjfScore = calculateWSJF(updated)
+      updateEpic: async (id, updates) => {
+        const previous = get().epics.find((epic) => epic.id === id)
+        if (!previous) return
+        const optimistic = normalizeEpic({ ...previous, ...updates })
+        set((state) => ({
+          epics: state.epics.map((epic) => (epic.id === id ? optimistic : epic)),
+          error: null,
+        }))
+        try {
+          const updated = await portfolioApi.updateEpic(previous.themeId, id, updates)
+          const normalized = normalizeEpic(updated)
+          set((state) => ({
+            epics: state.epics.map((epic) => (epic.id === id ? normalized : epic)),
+          }))
+        } catch (error) {
+          set((state) => ({
+            epics: state.epics.map((epic) => (epic.id === id ? previous : epic)),
+            error: error?.message || 'Unable to update epic.',
+          }))
+        }
+      },
+
+      deleteEpic: async (id) => {
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const previous = get().epics.find((epic) => epic.id === id)
+          if (!previous) {
+            set((state) => ({ loading: { ...state.loading, saving: false } }))
+            return
           }
-          return updated
-        }),
-      })),
-
-      deleteEpic: (id) => set((state) => {
-        const epic = state.epics.find((e) => e.id === id)
-        return {
-          epics: state.epics.filter((e) => e.id !== id),
-          features: state.features.filter((f) => f.epicId !== id),
-          activity: [{
-            id: Date.now(),
-            text: `Epic "${epic?.name}" was deleted.`,
-            date: 'Just now',
-            entityType: 'epic',
-          }, ...state.activity].slice(0, 20),
+          await portfolioApi.deleteEpic(previous.themeId, id)
+          set((state) => ({
+            epics: state.epics.filter((epic) => epic.id !== id),
+            features: state.features.filter((feature) => feature.epicId !== id),
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to delete epic.',
+          }))
         }
-      }),
+      },
 
       moveEpic: (epicId, newThemeId) => set((state) => ({
         epics: state.epics.map((e) =>
-          e.id === epicId ? { ...e, themeId: newThemeId, updatedAt: new Date().toISOString().split('T')[0] } : e
+          e.id === epicId ? { ...e, themeId: newThemeId, updatedAt: toLocalDateString() } : e
         ),
       })),
 
       // ============ FEATURE ACTIONS ============
-      addFeature: (feature) => set((state) => {
-        const now = new Date().toISOString().split('T')[0]
-        const wsjfScore = calculateWSJF(feature)
-        const newFeature = {
-          id: Date.now(),
-          status: STATUS.PLANNED,
-          businessValue: 5,
-          timeCriticality: 5,
-          riskReduction: 5,
-          effort: 3,
-          blockedBy: [],
-          createdAt: now,
-          updatedAt: now,
-          ...feature,
-          wsjfScore,
+      addFeature: async (feature) => {
+        const { epicId, wsjfScore, createdAt, updatedAt, ...payload } = feature || {}
+        if (!epicId) {
+          set({ error: 'Epic is required to create a feature.' })
+          return
         }
-        return {
-          features: [newFeature, ...state.features],
-          activity: [{
-            id: Date.now(),
-            text: `Feature "${newFeature.name}" created.`,
-            date: 'Just now',
-            entityType: 'feature',
-            entityId: newFeature.id,
-          }, ...state.activity].slice(0, 20),
+        const epic = get().epics.find((item) => item.id === epicId)
+        if (!epic) {
+          set({ error: 'Epic not found for this feature.' })
+          return
         }
-      }),
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const created = await portfolioApi.createFeature(epic.themeId, epicId, payload)
+          const normalized = normalizeFeature(created)
+          set((state) => ({
+            features: [normalized, ...state.features],
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to create feature.',
+          }))
+        }
+      },
 
-      updateFeature: (id, updates) => set((state) => ({
-        features: state.features.map((f) => {
-          if (f.id !== id) return f
-          const updated = { ...f, ...updates, updatedAt: new Date().toISOString().split('T')[0] }
-          // Recalculate WSJF if any relevant field changed
-          if (updates.businessValue !== undefined || updates.timeCriticality !== undefined || 
-              updates.riskReduction !== undefined || updates.effort !== undefined) {
-            updated.wsjfScore = calculateWSJF(updated)
-          }
-          // Track completion date when marked Done
-          if (updates.status === 'Done' && f.status !== 'Done') {
-            updated.completedDate = new Date().toISOString().split('T')[0]
-          } else if (updates.status && updates.status !== 'Done' && f.status === 'Done') {
-            // Clear completedDate if moving away from Done
-            updated.completedDate = null
-          }
-          return updated
-        }),
-      })),
-
-      deleteFeature: (id) => set((state) => {
-        const feature = state.features.find((f) => f.id === id)
-        // Also remove this feature from any blockedBy arrays
-        return {
-          features: state.features
-            .filter((f) => f.id !== id)
-            .map((f) => ({
-              ...f,
-              blockedBy: f.blockedBy.filter((bId) => bId !== id),
-            })),
-          activity: [{
-            id: Date.now(),
-            text: `Feature "${feature?.name}" was deleted.`,
-            date: 'Just now',
-            entityType: 'feature',
-          }, ...state.activity].slice(0, 20),
+      updateFeature: async (id, updates) => {
+        const previous = get().features.find((feature) => feature.id === id)
+        if (!previous) return
+        const optimistic = normalizeFeature({ ...previous, ...updates })
+        if (updates.status === 'Done' && previous.status !== 'Done') {
+          optimistic.completedDate = toLocalDateString()
+        } else if (updates.status && updates.status !== 'Done' && previous.status === 'Done') {
+          optimistic.completedDate = null
         }
-      }),
+        set((state) => ({
+          features: state.features.map((feature) => (feature.id === id ? optimistic : feature)),
+          error: null,
+        }))
+        try {
+          const updated = await portfolioApi.updateFeature(previous.epicId, id, updates)
+          const normalized = normalizeFeature(updated)
+          set((state) => ({
+            features: state.features.map((feature) => (feature.id === id ? normalized : feature)),
+          }))
+        } catch (error) {
+          set((state) => ({
+            features: state.features.map((feature) => (feature.id === id ? previous : feature)),
+            error: error?.message || 'Unable to update feature.',
+          }))
+        }
+      },
+
+      deleteFeature: async (id) => {
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const previous = get().features.find((feature) => feature.id === id)
+          if (!previous) {
+            set((state) => ({ loading: { ...state.loading, saving: false } }))
+            return
+          }
+          await portfolioApi.deleteFeature(previous.epicId, id)
+          set((state) => ({
+            features: state.features
+              .filter((feature) => feature.id !== id)
+              .map((feature) => ({
+                ...feature,
+                blockedBy: feature.blockedBy.filter((blockerId) => blockerId !== id),
+              })),
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to delete feature.',
+          }))
+        }
+      },
 
       moveFeature: (featureId, newEpicId) => set((state) => ({
         features: state.features.map((f) =>
-          f.id === featureId ? { ...f, epicId: newEpicId, updatedAt: new Date().toISOString().split('T')[0] } : f
+          f.id === featureId ? { ...f, epicId: newEpicId, updatedAt: toLocalDateString() } : f
         ),
       })),
 
-      setFeatureStatus: (id, status) => set((state) => {
-        const feature = state.features.find((f) => f.id === id)
-        const today = new Date().toISOString().split('T')[0]
-        return {
-          features: state.features.map((f) => {
-            if (f.id !== id) return f
-            const updated = { ...f, status, updatedAt: today }
-            // Track completion date when marked Done
-            if (status === 'Done' && f.status !== 'Done') {
-              updated.completedDate = today
-            } else if (status !== 'Done' && f.status === 'Done') {
-              // Clear completedDate if moving away from Done
-              updated.completedDate = null
-            }
-            return updated
-          }),
-          activity: [{
-            id: Date.now(),
-            text: `Feature "${feature?.name}" marked ${status}.`,
-            date: 'Just now',
-            entityType: 'feature',
-            entityId: id,
-          }, ...state.activity].slice(0, 20),
-        }
-      }),
+      setFeatureStatus: async (id, status) => {
+        await get().updateFeature(id, { status })
+      },
 
       // ============ DEPENDENCY ACTIONS ============
-      addDependency: (featureId, blockedById) => set((state) => {
-        // Prevent circular dependencies
-        const blocker = state.features.find((f) => f.id === blockedById)
-        if (blocker?.blockedBy.includes(featureId)) {
-          console.warn('Circular dependency prevented')
-          return state
-        }
-        return {
-          features: state.features.map((f) =>
-            f.id === featureId && !f.blockedBy.includes(blockedById)
-              ? { ...f, blockedBy: [...f.blockedBy, blockedById] }
-              : f
-          ),
-        }
-      }),
+      addDependency: async (featureId, blockedById) => {
+        const feature = get().features.find((item) => item.id === featureId)
+        if (!feature) return
+        if (feature.blockedBy.includes(blockedById)) return
+        await get().updateDependencies(featureId, [...feature.blockedBy, blockedById])
+      },
 
-      removeDependency: (featureId, blockedById) => set((state) => ({
-        features: state.features.map((f) =>
-          f.id === featureId
-            ? { ...f, blockedBy: f.blockedBy.filter((id) => id !== blockedById) }
-            : f
-        ),
-      })),
+      removeDependency: async (featureId, blockedById) => {
+        const feature = get().features.find((item) => item.id === featureId)
+        if (!feature) return
+        await get().updateDependencies(
+          featureId,
+          feature.blockedBy.filter((id) => id !== blockedById)
+        )
+      },
+
+      updateDependencies: async (featureId, blockedBy) => {
+        const previous = get().features.find((feature) => feature.id === featureId)
+        if (!previous) return
+        const optimistic = normalizeFeature({ ...previous, blockedBy })
+        set((state) => ({
+          features: state.features.map((feature) =>
+            feature.id === featureId ? optimistic : feature
+          ),
+          error: null,
+        }))
+        try {
+          const updated = await portfolioApi.updateDependencies(previous.epicId, featureId, blockedBy)
+          const normalized = normalizeFeature(updated)
+          set((state) => ({
+            features: state.features.map((feature) =>
+              feature.id === featureId ? normalized : feature
+            ),
+          }))
+        } catch (error) {
+          set((state) => ({
+            features: state.features.map((feature) =>
+              feature.id === featureId ? previous : feature
+            ),
+            error: error?.message || 'Unable to update dependencies.',
+          }))
+        }
+      },
 
       // ============ NOTE ACTIONS ============
-      addNote: (note) => set((state) => {
-        const newNote = {
-          id: Date.now(),
-          createdAt: 'Just now',
-          ...note,
+      addNote: async (note) => {
+        const { epicId, ...payload } = note || {}
+        if (!epicId) {
+          set({ error: 'Epic is required to create a note.' })
+          return
         }
-        return {
-          notes: [newNote, ...state.notes],
-          activity: [{
-            id: Date.now() + 1,
-            text: `New ${note.category?.toLowerCase() || 'note'} posted: "${note.title}".`,
-            date: 'Just now',
-            entityType: 'note',
-            entityId: newNote.id,
-            epicId: note.epicId,
-          }, ...state.activity].slice(0, 20),
+        const epic = get().epics.find((item) => item.id === epicId)
+        if (!epic) {
+          set({ error: 'Epic not found for this note.' })
+          return
         }
-      }),
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const created = await portfolioApi.createNote(epic.themeId, epicId, payload)
+          const normalized = normalizeNote(created)
+          set((state) => ({
+            notes: [normalized, ...state.notes],
+            activity:
+              state.activityEpicId === epicId
+                ? [buildLocalActivity({
+                    epicId,
+                    entityType: 'note',
+                    entityId: normalized.id,
+                    message: `New ${normalized.category?.toLowerCase() || 'note'} posted: "${normalized.title}".`,
+                  }), ...state.activity].slice(0, 20)
+                : state.activity,
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to create note.',
+          }))
+        }
+      },
 
       updateNote: (id, updates) => set((state) => ({
         notes: state.notes.map((n) =>
@@ -506,40 +557,68 @@ const usePortfolioStore = create(
         ),
       })),
 
-      deleteNote: (id) => set((state) => {
-        const note = state.notes.find((n) => n.id === id)
-        return {
-          notes: state.notes.filter((n) => n.id !== id),
-          activity: [{
-            id: Date.now(),
-            text: `Note "${note?.title}" was deleted.`,
-            date: 'Just now',
-            entityType: 'note',
-          }, ...state.activity].slice(0, 20),
+      deleteNote: async (id) => {
+        const note = get().notes.find((item) => item.id === id)
+        if (!note) return
+        const epic = get().epics.find((item) => item.id === note.epicId)
+        if (!epic) return
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          await portfolioApi.deleteNote(epic.themeId, epic.id, id)
+          set((state) => ({
+            notes: state.notes.filter((item) => item.id !== id),
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to delete note.',
+          }))
         }
-      }),
+      },
 
       // ============ SUGGESTION ACTIONS ============
-      addSuggestion: (suggestion) => set((state) => {
-        const newSuggestion = {
-          id: Date.now(),
-          likeCount: 0,
-          liked: false,
-          createdAt: 'Just now',
-          ...suggestion,
+      addSuggestion: async (suggestion) => {
+        const { epicId, ...payload } = suggestion || {}
+        if (!epicId) {
+          set({ error: 'Epic is required to create a suggestion.' })
+          return
         }
-        return {
-          suggestions: [newSuggestion, ...state.suggestions],
-          activity: [{
-            id: Date.now() + 1,
-            text: `New suggestion submitted: "${suggestion.title}".`,
-            date: 'Just now',
-            entityType: 'suggestion',
-            entityId: newSuggestion.id,
-            epicId: suggestion.epicId,
-          }, ...state.activity].slice(0, 20),
+        const epic = get().epics.find((item) => item.id === epicId)
+        if (!epic) {
+          set({ error: 'Epic not found for this suggestion.' })
+          return
         }
-      }),
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          const created = await portfolioApi.createSuggestion(epic.themeId, epicId, payload)
+          const normalized = normalizeSuggestion(created)
+          set((state) => ({
+            suggestions: [normalized, ...state.suggestions],
+            activity:
+              state.activityEpicId === epicId
+                ? [buildLocalActivity({
+                    epicId,
+                    entityType: 'suggestion',
+                    entityId: normalized.id,
+                    message: `New suggestion submitted: "${normalized.title}".`,
+                  }), ...state.activity].slice(0, 20)
+                : state.activity,
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to create suggestion.',
+          }))
+        }
+      },
 
       updateSuggestion: (id, updates) => set((state) => ({
         suggestions: state.suggestions.map((s) =>
@@ -547,27 +626,64 @@ const usePortfolioStore = create(
         ),
       })),
 
-      deleteSuggestion: (id) => set((state) => {
-        const suggestion = state.suggestions.find((s) => s.id === id)
-        return {
-          suggestions: state.suggestions.filter((s) => s.id !== id),
-          activity: [{
-            id: Date.now(),
-            text: `Suggestion "${suggestion?.title}" was deleted.`,
-            date: 'Just now',
-            entityType: 'suggestion',
-          }, ...state.activity].slice(0, 20),
+      deleteSuggestion: async (id) => {
+        set((state) => ({
+          loading: { ...state.loading, saving: true },
+          error: null,
+        }))
+        try {
+          await portfolioApi.deleteSuggestion(id)
+          set((state) => ({
+            suggestions: state.suggestions.filter((item) => item.id !== id),
+            loading: { ...state.loading, saving: false },
+          }))
+        } catch (error) {
+          set((state) => ({
+            loading: { ...state.loading, saving: false },
+            error: error?.message || 'Unable to delete suggestion.',
+          }))
         }
-      }),
+      },
 
-      toggleSuggestionLike: (id) => set((state) => ({
-        suggestions: state.suggestions.map((s) => {
-          if (s.id !== id) return s
-          const nextLiked = !s.liked
-          const nextCount = Math.max(0, s.likeCount + (nextLiked ? 1 : -1))
-          return { ...s, liked: nextLiked, likeCount: nextCount }
-        }),
-      })),
+      toggleSuggestionLike: async (id) => {
+        const previous = get().suggestions.find((item) => item.id === id)
+        if (!previous) return
+        const nextLiked = !previous.liked
+        const nextCount = Math.max(0, previous.likeCount + (nextLiked ? 1 : -1))
+        set((state) => ({
+          suggestions: state.suggestions.map((item) =>
+            item.id === id ? { ...item, liked: nextLiked, likeCount: nextCount } : item
+          ),
+          error: null,
+        }))
+        try {
+          const updated = await portfolioApi.toggleSuggestionLike(id, nextLiked)
+          const normalized = normalizeSuggestion(updated)
+          set((state) => ({
+            suggestions: state.suggestions.map((item) =>
+              item.id === id ? normalized : item
+            ),
+            activity:
+              state.activityEpicId === normalized.epicId
+                ? [buildLocalActivity({
+                    epicId: normalized.epicId,
+                    entityType: 'suggestion',
+                    entityId: normalized.id,
+                    message: nextLiked
+                      ? `Suggestion "${normalized.title}" received a like.`
+                      : `Suggestion "${normalized.title}" had a like removed.`,
+                  }), ...state.activity].slice(0, 20)
+                : state.activity,
+          }))
+        } catch (error) {
+          set((state) => ({
+            suggestions: state.suggestions.map((item) =>
+              item.id === id ? previous : item
+            ),
+            error: error?.message || 'Unable to update suggestion like.',
+          }))
+        }
+      },
 
       // ============ COMPUTED VALUES ============
       
@@ -769,37 +885,26 @@ const usePortfolioStore = create(
     }),
     {
       name: 'pp_portfolio',
-      version: 3, // Bump version to trigger migration
-      migrate: (persistedState, version) => {
-        if (version < 2) {
-          // Migrate: Add completedDate to Done features
-          const today = new Date().toISOString().split('T')[0]
-          persistedState.features = persistedState.features.map(f => {
-            if (f.status === 'Done' && !f.completedDate) {
-              return { ...f, completedDate: f.updatedAt || today }
-            }
-            return f
-          })
-        }
-        if (version < 3) {
-          // Migrate: Remove Initiative level - move epics to themes
-          if (persistedState.initiatives && persistedState.epics) {
-            // Map each epic's initiativeId to its themeId
-            persistedState.epics = persistedState.epics.map(epic => {
-              if (epic.initiativeId) {
-                const initiative = persistedState.initiatives.find(i => i.id === epic.initiativeId)
-                if (initiative) {
-                  return { ...epic, themeId: initiative.themeId }
-                }
-              }
-              return epic
-            })
-          }
-          // Remove initiatives array
-          delete persistedState.initiatives
-        }
-        return persistedState
-      },
+      version: 4,
+      migrate: (persistedState) => ({
+        ...persistedState,
+        themes: [],
+        epics: [],
+        features: [],
+        notes: [],
+        suggestions: [],
+        activity: [],
+        activityEpicId: null,
+        loading: {
+          portfolio: false,
+          notes: false,
+          suggestions: false,
+          activity: false,
+          saving: false,
+        },
+        error: null,
+        isPortfolioLoaded: false,
+      }),
     }
   )
 )

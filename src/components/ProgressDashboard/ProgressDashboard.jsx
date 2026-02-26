@@ -36,6 +36,8 @@ const ProgressDashboard = () => {
   const getEpicProgress = usePortfolioStore((state) => state.getEpicProgress)
   const getEntityHealth = usePortfolioStore((state) => state.getEntityHealth)
   const getOverallProgress = usePortfolioStore((state) => state.getOverallProgress)
+  const loading = usePortfolioStore((state) => state.loading)
+  const error = usePortfolioStore((state) => state.error)
 
   // Overall progress for header
   const overallProgress = useMemo(() => getOverallProgress(), [getOverallProgress])
@@ -326,6 +328,18 @@ const ProgressDashboard = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="charts-row">
+          <div className="chart-card">
+            <div className="chart-empty">
+              <span className="empty-icon">⚠️</span>
+              <p>{error}</p>
+              <span className="empty-hint">Refresh to try again.</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Content - Charts Row */}
       <div className="charts-row">
         {/* Velocity Chart */}
@@ -335,7 +349,12 @@ const ProgressDashboard = () => {
             <p className="chart-subtitle">Features completed per month</p>
           </div>
           
-          {velocityData.totalCompleted === 0 ? (
+          {loading.portfolio && features.length === 0 ? (
+            <div className="chart-empty">
+              <span className="empty-icon">⏳</span>
+              <p>Loading velocity data...</p>
+            </div>
+          ) : velocityData.totalCompleted === 0 ? (
             <div className="chart-empty">
               <span className="empty-icon">📊</span>
               <p>No completed features yet</p>
@@ -385,7 +404,12 @@ const ProgressDashboard = () => {
             <p className="chart-subtitle">Remaining work over time</p>
           </div>
           
-          {!burndownData ? (
+          {loading.portfolio && features.length === 0 ? (
+            <div className="chart-empty">
+              <span className="empty-icon">⏳</span>
+              <p>Loading burndown...</p>
+            </div>
+          ) : !burndownData ? (
             <div className="chart-empty">
               <span className="empty-icon">📉</span>
               <p>No features to track</p>

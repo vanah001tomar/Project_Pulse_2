@@ -4,8 +4,23 @@ import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useDraggable } from '@dnd-kit/core'
 import usePortfolioStore from '../../store/usePortfolioStore'
 import { useAuthStore, useThemeStore } from '../../store'
-import { getQuartersBetween, getDefaultRoadmapRange, getTimelinePosition } from '../../utils/dateUtils'
+import { getQuartersBetween, getDefaultRoadmapRange, getTimelinePosition, parseDateInput, toLocalDateString } from '../../utils/dateUtils'
 import './Roadmap.css'
+
+const normalizeDateRange = (startDate, targetDate) => {
+  const start = parseDateInput(startDate)
+  const end = parseDateInput(targetDate)
+
+  if (!start && !end) return null
+
+  const normalizedStart = start || end
+  const normalizedEnd = end || start || normalizedStart
+
+  return {
+    start: toLocalDateString(normalizedStart),
+    end: toLocalDateString(normalizedEnd),
+  }
+}
 
 // Tooltip component for timeline bars
 const Tooltip = ({ entity, visible }) => {
@@ -19,6 +34,8 @@ const Tooltip = ({ entity, visible }) => {
       year: 'numeric'
     })
   }
+
+  const assignedTeam = entity.owner || entity.team || entity.assignedTeam || ''
 
   return (
     <div className="timeline-tooltip">
@@ -38,7 +55,7 @@ const Tooltip = ({ entity, visible }) => {
         </div>
         <span>{entity.progress || 0}% complete</span>
       </div>
-      {entity.owner && <div className="tooltip-owner">👤 {entity.owner}</div>}
+      {assignedTeam && <div className="tooltip-owner">👤 {assignedTeam}</div>}
     </div>
   )
 }
@@ -87,12 +104,10 @@ const TimelineBar = ({ entity, left, width, themeColor, onBarClick }) => {
       {...attributes}
     >
       <span className="timeline-bar-label">{entity.name}</span>
-      {entity.progress > 0 && (
-        <div 
-          className="timeline-bar-progress" 
-          style={{ width: `${entity.progress}%` }} 
-        />
-      )}
+      <div 
+        className="timeline-bar-progress" 
+        style={{ width: `${entity.progress || 0}%` }} 
+      />
       <Tooltip entity={entity} visible={showTooltip && !isDragging} />
     </div>
   )
@@ -108,12 +123,12 @@ const EpicGroup = ({ epic, themeColor, timelineStart, timelineEnd }) => {
     [allFeatures, epic.id]
   )
   
-  const hasValidDates = epic.startDate && epic.targetDate
+  const epicDateRange = normalizeDateRange(epic.startDate, epic.targetDate)
   let position = { left: 0, width: 0 }
-  if (hasValidDates) {
+  if (epicDateRange) {
     position = getTimelinePosition(
-      epic.startDate,
-      epic.targetDate,
+      epicDateRange.start,
+      epicDateRange.end,
       timelineStart,
       timelineEnd
     )
@@ -131,9 +146,13 @@ const EpicGroup = ({ epic, themeColor, timelineStart, timelineEnd }) => {
           </div>
         </div>
         <div className="row-timeline">
-          {hasValidDates && (
+          {epicDateRange && (
             <TimelineBar
-              entity={{ ...epic, type: 'epic', progress: epic.progress }}
+              entity={{
+                ...epic,
+                type: 'epic',
+                progress: epic.progress,
+              }}
               left={position.left}
               width={position.width}
               themeColor={themeColor}
@@ -143,12 +162,12 @@ const EpicGroup = ({ epic, themeColor, timelineStart, timelineEnd }) => {
       </div>
 
       {features.map(feature => {
-        const featureHasValidDates = feature.startDate && feature.targetDate
+        const featureDateRange = normalizeDateRange(feature.startDate, feature.targetDate)
         let featurePosition = { left: 0, width: 0 }
-        if (featureHasValidDates) {
+        if (featureDateRange) {
           featurePosition = getTimelinePosition(
-            feature.startDate,
-            feature.targetDate,
+            featureDateRange.start,
+            featureDateRange.end,
             timelineStart,
             timelineEnd
           )
@@ -169,9 +188,14 @@ const EpicGroup = ({ epic, themeColor, timelineStart, timelineEnd }) => {
               </div>
             </div>
             <div className="row-timeline">
-              {featureHasValidDates && (
+              {featureDateRange && (
                 <TimelineBar
-                  entity={{ ...feature, type: 'feature', epicId: epic.id, progress: featureProgress }}
+                  entity={{
+                    ...feature,
+                    type: 'feature',
+                    epicId: epic.id,
+                    progress: featureProgress,
+                  }}
                   left={featurePosition.left}
                   width={featurePosition.width}
                   themeColor={themeColor}
@@ -192,6 +216,7 @@ const RoadmapView = () => {
   const { theme, toggleTheme } = useThemeStore()
   const [showUserMenu, setShowUserMenu] = useState(false)
   const userMenuRef = useRef(null)
+  const [now, setNow] = useState(() => Date.now())
 
   const handleLogout = () => {
     logout()
@@ -208,6 +233,13 @@ const RoadmapView = () => {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(Date.now())
+    }, 10 * 1000)
+    return () => clearInterval(interval)
+  }, [])
   
   // Subscribe to actual state for reactivity
   const themes = usePortfolioStore((state) => state.themes)
@@ -216,6 +248,8 @@ const RoadmapView = () => {
   const updateEpic = usePortfolioStore((state) => state.updateEpic)
   const updateFeature = usePortfolioStore((state) => state.updateFeature)
   const getEpicProgress = usePortfolioStore((state) => state.getEpicProgress)
+  const loading = usePortfolioStore((state) => state.loading)
+  const error = usePortfolioStore((state) => state.error)
 
   const [filter, setFilter] = useState('all') // 'all' | 'epics'
 
@@ -225,10 +259,42 @@ const RoadmapView = () => {
     })
   )
 
-  // Calculate timeline range
+  const getQuarterStart = (date) => {
+    const month = date.getMonth()
+    const quarterStartMonth = Math.floor(month / 3) * 3
+    return new Date(date.getFullYear(), quarterStartMonth, 1)
+  }
+
+  const getQuarterEnd = (date) => {
+    const month = date.getMonth()
+    const quarterStartMonth = Math.floor(month / 3) * 3
+    return new Date(date.getFullYear(), quarterStartMonth + 3, 0)
+  }
+
+  // Calculate timeline range (include data + current quarter)
   const { start: timelineStart, end: timelineEnd } = useMemo(() => {
-    return getDefaultRoadmapRange()
-  }, [])
+    const defaultRange = getDefaultRoadmapRange()
+    const nowDate = new Date(now)
+    const dateValues = [...epics, ...features]
+      .flatMap((item) => [item.startDate, item.targetDate])
+      .map((value) => parseDateInput(value))
+      .filter(Boolean)
+      .concat(nowDate)
+
+    if (dateValues.length === 0) {
+      return defaultRange
+    }
+
+    const minDate = new Date(Math.min(...dateValues.map((date) => date.getTime())))
+    const maxDate = new Date(Math.max(...dateValues.map((date) => date.getTime())))
+    const dataStart = getQuarterStart(minDate)
+    const dataEnd = getQuarterEnd(maxDate)
+
+    return {
+      start: dataStart < defaultRange.start ? dataStart : defaultRange.start,
+      end: dataEnd > defaultRange.end ? dataEnd : defaultRange.end,
+    }
+  }, [epics, features, now])
 
   const quarters = useMemo(() => {
     return getQuartersBetween(
@@ -239,13 +305,17 @@ const RoadmapView = () => {
 
   // Calculate today marker position
   const todayPosition = useMemo(() => {
-    const now = new Date()
+    const nowDate = new Date(now)
     const totalDuration = timelineEnd - timelineStart
-    const elapsed = now - timelineStart
+    if (!Number.isFinite(totalDuration) || totalDuration <= 0) return 0
+    const elapsed = nowDate - timelineStart
     return Math.max(0, Math.min(100, (elapsed / totalDuration) * 100))
-  }, [timelineStart, timelineEnd])
+  }, [now, timelineStart, timelineEnd])
 
-  const currentMonth = new Date().toLocaleDateString('en-US', { month: 'short' })
+  const currentMonth = useMemo(
+    () => new Date(now).toLocaleDateString('en-US', { month: 'short' }),
+    [now]
+  )
 
   const handleDragEnd = (event) => {
     const { active, delta } = event
@@ -261,9 +331,10 @@ const RoadmapView = () => {
 
     const adjustDate = (dateStr) => {
       if (!dateStr) return dateStr
-      const date = new Date(dateStr)
+      const date = parseDateInput(dateStr)
+      if (!date) return dateStr
       date.setDate(date.getDate() + daysDelta)
-      return date.toISOString().split('T')[0]
+      return toLocalDateString(date)
     }
 
     const updates = {
@@ -380,7 +451,19 @@ const RoadmapView = () => {
           </div>
         </div>
 
-        {groupedData.length === 0 || !groupedData.some(t => t.epics.length > 0) ? (
+        {error ? (
+          <div className="roadmap-empty">
+            <div className="empty-icon">⚠️</div>
+            <h3>{error}</h3>
+            <p>Refresh the page or retry your last action.</p>
+          </div>
+        ) : loading.portfolio && themes.length === 0 ? (
+          <div className="roadmap-empty">
+            <div className="empty-icon">⏳</div>
+            <h3>Loading roadmap...</h3>
+            <p>Fetching portfolio data.</p>
+          </div>
+        ) : groupedData.length === 0 || !groupedData.some(t => t.epics.length > 0) ? (
           <div className="roadmap-empty">
             <div className="empty-icon">📅</div>
             <h3>No items to display</h3>
